@@ -1,0 +1,12 @@
+export * from './authService';
+export { authService } from './authService';
+export * from './objectService';
+export { objectService } from './objectService';
+export * from './fileService';
+export { fileService } from './fileService';
+export * from './userService';
+export { userService } from './userService';
+export * from './savedListService';
+export { savedListService } from './savedListService';
+export * from './reportService';
+export { reportService } from './reportService';

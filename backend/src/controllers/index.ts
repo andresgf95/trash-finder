@@ -1,0 +1,12 @@
+export * from './authController';
+export { authController } from './authController';
+export * from './objectController';
+export { objectController } from './objectController';
+export * from './fileController';
+export { fileController } from './fileController';
+export * from './userController';
+export { userController } from './userController';
+export * from './savedListController';
+export { savedListController } from './savedListController';
+export * from './reportController';
+export { reportController } from './reportController';
