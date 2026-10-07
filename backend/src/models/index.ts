@@ -7,6 +7,9 @@ import { SavedList } from './SavedList';
 import { SavedListObject } from './SavedListObject';
 import { RefreshToken } from './RefreshToken';
 import { Report } from './Report';
+import { Company } from './Company';
+import { Swap } from './Swap';
+import { ImpactMetrics } from './ImpactMetrics';
 
 User.hasOne(UserProfile, {
   foreignKey: 'userId',
@@ -159,7 +162,93 @@ Report.belongsTo(User, {
   as: 'reviewer'
 });
 
+// Company associations
+Company.hasMany(Object, {
+  foreignKey: 'companyId',
+  as: 'objects',
+  onDelete: 'SET NULL',
+  onUpdate: 'CASCADE'
+});
+Object.belongsTo(Company, {
+  foreignKey: 'companyId',
+  as: 'company'
+});
+
+User.hasOne(Company, {
+  foreignKey: 'userId',
+  as: 'company',
+  onDelete: 'SET NULL',
+  onUpdate: 'CASCADE'
+});
+Company.belongsTo(User, {
+  foreignKey: 'userId',
+  as: 'user'
+});
+
+// Swap associations
+User.hasMany(Swap, {
+  foreignKey: 'proposerId',
+  as: 'proposedSwaps',
+  onDelete: 'CASCADE',
+  onUpdate: 'CASCADE'
+});
+Swap.belongsTo(User, {
+  foreignKey: 'proposerId',
+  as: 'proposer'
+});
+
+User.hasMany(Swap, {
+  foreignKey: 'receiverId',
+  as: 'receivedSwaps',
+  onDelete: 'SET NULL',
+  onUpdate: 'CASCADE'
+});
+Swap.belongsTo(User, {
+  foreignKey: 'receiverId',
+  as: 'receiver'
+});
+
+Object.hasMany(Swap, {
+  foreignKey: 'offeredObjectId',
+  as: 'offeredSwaps',
+  onDelete: 'CASCADE',
+  onUpdate: 'CASCADE'
+});
+Swap.belongsTo(Object, {
+  foreignKey: 'offeredObjectId',
+  as: 'offeredObject'
+});
+
+Object.hasMany(Swap, {
+  foreignKey: 'wantedObjectId',
+  as: 'wantedSwaps',
+  onDelete: 'SET NULL',
+  onUpdate: 'CASCADE'
+});
+Swap.belongsTo(Object, {
+  foreignKey: 'wantedObjectId',
+  as: 'wantedObject'
+});
+
+// ImpactMetrics associations
+User.hasMany(ImpactMetrics, {
+  foreignKey: 'entityId',
+  constraints: false,
+  scope: { entityType: 'user' },
+  as: 'impactMetrics'
+});
+
+Company.hasMany(ImpactMetrics, {
+  foreignKey: 'entityId',
+  constraints: false,
+  scope: { entityType: 'company' },
+  as: 'impactMetrics'
+});
+
 export type { FileMimeType } from './File';
+export type { ObjectType } from './Object';
+export type { ObjectType as ObjectTypeAlias } from './Object';
+export type { ImpactEntityType } from './ImpactMetrics';
 
 export {
   User,
@@ -170,7 +259,10 @@ export {
   SavedList,
   SavedListObject,
   RefreshToken,
-  Report
+  Report,
+  Company,
+  Swap,
+  ImpactMetrics
 };
 
 export const models = [
@@ -182,7 +274,10 @@ export const models = [
   SavedList,
   SavedListObject,
   RefreshToken,
-  Report
+  Report,
+  Company,
+  Swap,
+  ImpactMetrics
 ] as const;
 
 export function associateModels(): void {

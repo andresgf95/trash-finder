@@ -1,0 +1,276 @@
+export interface User {
+  id: number
+  userName: string
+  email: string
+  karma: number
+  createdAt: string
+  profile?: {
+    theme: 'light' | 'dark'
+    customization: Record<string, unknown>
+    profileImage?: {
+      id: number
+      filename: string
+      path: string
+      mimeType: string
+      originalName: string
+    } | null
+  }
+}
+
+export interface AuthTokens {
+  accessToken: string
+  refreshToken: string
+}
+
+export interface LoginResponse {
+  user: User
+  tokens: AuthTokens
+}
+
+export interface RegisterData {
+  userName: string
+  email: string
+  password: string
+}
+
+export interface LoginData {
+  email: string
+  password: string
+}
+
+export interface RefreshTokenData {
+  refreshToken: string
+}
+
+export interface Location {
+  id: number
+  objectId: number
+  description: string
+  latitude: number
+  longitude: number
+  createdAt: string
+  updatedAt: string
+}
+
+export interface File {
+  id: number
+  objectId: number
+  filename: string
+  originalName: string
+  mimeType: string
+  size: number
+  path: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface ObjectType {
+  type: 'street_find' | 'giveaway' | 'swap' | 'business_excess'
+}
+
+export interface BaseObject {
+  id: number
+  type: string
+  title: string
+  description: string
+  userId: number
+  createdAt: string
+  updatedAt: string
+  author: {
+    id: number
+    userName: string
+    profile?: {
+      profileImage?: {
+        id: number
+        filename: string
+        path: string
+        mimeType: string
+        originalName: string
+      } | null
+    }
+  }
+  location: Location | null
+  files: File[]
+  isSaved?: boolean
+  distance?: number
+  impact?: {
+    co2eKg: number
+    weightKg: number
+    waterLiters: number
+    livesExtendedYears: number
+  }
+}
+
+export interface StreetFind extends BaseObject {
+  type: 'street_find'
+}
+
+export interface Giveaway extends BaseObject {
+  type: 'giveaway'
+  pickupAddress: string
+  pickupInstructions?: string
+  availableFrom: string
+  availableUntil?: string
+}
+
+export interface SwapItem {
+  objectId: number
+  title: string
+  description: string
+  images: string[]
+}
+
+export interface SwapWanted {
+  description?: string
+  tags: string[]
+}
+
+export interface Swap extends BaseObject {
+  type: 'swap'
+  offered: SwapItem
+  wanted: SwapWanted
+  status: 'pending' | 'matched' | 'completed' | 'cancelled'
+}
+
+export interface BusinessExcess extends BaseObject {
+  type: 'business_excess'
+  companyId: number
+  category: 'stock' | 'furniture' | 'materials' | 'packaging' | 'other'
+  expiryDate: string | null
+  company?: {
+    id: number
+    name: string
+    slug: string
+    logoUrl?: string
+    verified: boolean
+  }
+}
+
+export type AnyObject = StreetFind | Giveaway | Swap | BusinessExcess
+
+export interface PaginatedResponse<T> {
+  data: T[]
+  nextCursor: string | null
+  hasMore: boolean
+}
+
+export interface ApiResponse<T = unknown> {
+  success: boolean
+  message?: string
+  data?: T
+  error?: {
+    code: string
+    message: string
+    details?: unknown
+  }
+  meta?: {
+    timestamp: string
+    pagination?: {
+      nextCursor: string | null
+      hasMore: boolean
+    }
+  }
+}
+
+export interface PaginationParams {
+  cursor?: string
+  limit?: number
+}
+
+export interface SearchParams extends PaginationParams {
+  q?: string
+  latitude?: number
+  longitude?: number
+  radius?: number
+  tags?: string
+}
+
+export interface FeedParams extends PaginationParams {
+  cursor?: string
+  limit?: number
+  userId?: number
+}
+
+export interface CreateObjectData {
+  title: string
+  description: string
+  location: {
+    description: string
+    latitude: number
+    longitude: number
+  }
+  files: File[]
+  type?: 'street_find' | 'giveaway' | 'swap'
+}
+
+export interface UpdateObjectData {
+  title?: string
+  description?: string
+  location?: {
+    description: string
+    latitude: number
+    longitude: number
+  }
+}
+
+export interface SavedListItem {
+  id: number
+  title: string
+  description: string
+  createdAt: string
+  author: {
+    id: number
+    userName: string
+    profileImage?: {
+      id: number
+      filename: string
+      path: string
+      mimeType: string
+      originalName: string
+    } | null
+  }
+  location: Location | null
+  files: File[]
+  savedAt: string
+}
+
+export interface SwapData {
+  offeredObjectId: number
+  wantedDescription?: string
+  wantedTags?: string[]
+}
+
+export interface Company {
+  id: number
+  name: string
+  slug: string
+  logoUrl?: string
+  websiteUrl?: string
+  description?: string
+  address?: string
+  verified: boolean
+  proPlan: boolean
+  totalDonatedKg: number
+  totalCo2eKg: number
+  totalObjects: number
+}
+
+export interface ImpactMetrics {
+  objectsCount: number
+  totalKg: number
+  co2eKg: number
+  wasteKg: number
+  waterLiters: number
+  livesExtendedYears: number
+}
+
+export interface ReportData {
+  reason: string
+  details?: string
+}
+
+export interface ApiError {
+  code: string
+  message: string
+  details?: unknown
+}

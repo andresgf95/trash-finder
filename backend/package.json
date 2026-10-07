@@ -15,8 +15,8 @@
     "db:migrate": "tsx src/utils/migrate-entry.ts",
     "db:migrate:down": "tsx src/utils/migrate-entry.ts down",
     "db:migrate:status": "tsx src/utils/migrate-entry.ts status",
-    "db:seed": "tsx src/utils/seed.ts",
-    "populate": "tsx src/utils/seed.ts"
+    "db:seed": "tsx src/utils/seed-entry.ts",
+    "populate": "tsx src/utils/seed-entry.ts"
   },
   "keywords": [],
   "author": "Andrés González Fernández",

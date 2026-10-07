@@ -1,5 +1,6 @@
 import { Op, WhereOptions, IncludeOptions, Order, literal, fn, col } from 'sequelize';
 import { Object, User, File, FileMimeType, Location, SavedList, SavedListObject } from '@models';
+import { ObjectType } from '@models/Object';
 import { applyCursorPagination, buildCursorWhereClause, encodeCursor, PaginatedResult } from '@utils/pagination';
 import { getSequelize } from '@config/database';
 
@@ -99,7 +100,7 @@ export class ObjectRepository {
 
     const objects = await Object.findAll({
       where,
-      include: objectIncludeForFeed,
+      include: [...objectIncludeForFeed], // Create a copy to avoid mutating the shared constant
       order: [['created_at', 'DESC'], ['id', 'DESC']],
       limit: paginationOptions.limit,
       subQuery: false
@@ -163,6 +164,7 @@ export class ObjectRepository {
     title: string;
     description: string;
     userId: number;
+    type?: ObjectType;
     location: {
       description: string;
       latitude: number;
@@ -180,7 +182,8 @@ export class ObjectRepository {
       const object = await Object.create({
         title: data.title,
         description: data.description,
-        userId: data.userId
+        userId: data.userId,
+        type: data.type || 'street_find'
       }, { transaction });
 
       await Location.create({
@@ -341,34 +344,64 @@ export class ObjectRepository {
     }
 
     let hasLocationFilter = false;
+    // Create a local copy of the include array to avoid mutating the shared constant
+    const localInclude = [...objectIncludeForFeed];
+
     if (latitude !== undefined && longitude !== undefined && radius !== undefined) {
       hasLocationFilter = true;
       const lat = latitude;
       const lon = longitude;
-      const rad = radius / 1000;
+      const radKm = radius / 1000;
+      const isSqlite = sequelize.getDialect() === 'sqlite';
 
-      const distanceFormula = `
-        ${EARTH_RADIUS_KM} * acos(
-          cos(radians(${lat})) * cos(radians("location"."latitude")) *
-          cos(radians("location"."longitude") - radians(${lon})) +
-          sin(radians(${lat})) * sin(radians("location"."latitude"))
-        )
-      `;
+      if (isSqlite) {
+        // For SQLite, use a simple bounding box approximation
+        // 1 degree latitude ≈ 111 km, 1 degree longitude ≈ 111 km * cos(lat)
+        const latDelta = radKm / 111;
+        const lonDelta = radKm / (111 * Math.cos(lat * Math.PI / 180));
 
-      where[Op.and] = where[Op.and] || [];
-      (where[Op.and] as any[]).push(
-        literal(`EXISTS (
-          SELECT 1 FROM locations
-          WHERE locations.object_id = "Object".id
-          AND locations.deleted_at IS NULL
-          AND ${distanceFormula} <= ${rad}
-        )`)
-      );
+        // Use include with where condition instead of EXISTS subquery
+        localInclude.push({
+          association: 'location',
+          required: true,
+          where: {
+            latitude: {
+              [Op.between]: [lat - latDelta, lat + latDelta]
+            },
+            longitude: {
+              [Op.between]: [lon - lonDelta, lon + lonDelta]
+            },
+            deletedAt: null
+          }
+        });
+      } else {
+        // PostgreSQL - use proper Haversine formula (bounding box approximation for now)
+        const rad = radius / 1000;
+        const lat = latitude;
+        const lon = longitude;
+
+        const latDelta = radKm / 111;
+        const lonDelta = radKm / (111 * Math.cos(lat * Math.PI / 180));
+
+        localInclude.push({
+          association: 'location',
+          required: true,
+          where: {
+            latitude: {
+              [Op.between]: [lat - latDelta, lat + latDelta]
+            },
+            longitude: {
+              [Op.between]: [lon - lonDelta, lon + lonDelta]
+            },
+            deletedAt: null
+          }
+        });
+      }
     }
 
     const objects = await Object.findAll({
       where,
-      include: objectIncludeForFeed,
+      include: localInclude, // Use local copy instead of shared constant
       order: [['created_at', 'DESC'], ['id', 'DESC']],
       limit: paginationOptions.limit,
       subQuery: false

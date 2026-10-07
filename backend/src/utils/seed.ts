@@ -66,27 +66,32 @@ async function seed(): Promise<void> {
       {
         title: 'Mesa de madeira antiga',
         description: 'Mesa de madeira maciza, algo riscada pero sólida. Perfecta para restaurar.',
-        userId: user1.id
+        userId: user1.id,
+        type: 'street_find'
       },
       {
         title: 'Cadeira de escritorio',
         description: 'Cadeira ergonómica con rodas. O pistón non funciona ben, pero o resto está ben.',
-        userId: user2.id
+        userId: user2.id,
+        type: 'street_find'
       },
       {
         title: 'Estantería metálica',
         description: 'Estantería de 5 baldas, desmontable. Ideal para garaxe ou trastero.',
-        userId: user1.id
+        userId: user1.id,
+        type: 'street_find'
       },
       {
         title: 'Lámpara de pe vintage',
         description: 'Lámpara de pe anos 70, funcionando. Precisa nova pantalla.',
-        userId: user3.id
+        userId: user3.id,
+        type: 'street_find'
       },
       {
         title: 'Conxunto de cazoletas',
         description: '6 cazoletas de cerámica brancas, sen saltos. Marca Desconocida.',
-        userId: user2.id
+        userId: user2.id,
+        type: 'street_find'
       }
     ]);
 
