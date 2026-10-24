@@ -27,7 +27,7 @@ export function createRepositories() {
     file: fileRepository,
     savedList: savedListRepository,
     report: reportRepository,
-    location: locationRepository
+    location: locationRepository,
   };
 }
 

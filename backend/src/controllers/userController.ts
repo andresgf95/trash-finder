@@ -1,5 +1,5 @@
-import { Response } from 'express';
-import { AuthenticatedRequest } from '@middlewares/auth';
+import type { Response } from 'express';
+import type { AuthenticatedRequest } from '@middlewares/auth';
 import { asyncHandler } from '@middlewares/errorHandler';
 import { userService } from '@services/userService';
 import { successResponse, errorResponse } from '@utils/apiResponse';
@@ -16,13 +16,14 @@ export const userController = {
 
   updateMe: asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const userId = req.user!.userId;
-    const { userName, email, currentPassword, newPassword } = req.body;
+    const { userName, email, currentPassword, newPassword, notificationPreferences } = req.body;
 
     const profile = await userService.updateUser(userId, {
       userName,
       email,
       currentPassword,
-      newPassword
+      newPassword,
+      notificationPreferences,
     });
 
     successResponse.ok(res, { user: profile }, 'PROFILE_UPDATED');
@@ -38,14 +39,15 @@ export const userController = {
 
   updateProfile: asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const userId = req.user!.userId;
-    const { theme, customization, profileImageId } = req.body;
+    const { theme, customization, profileImageId, notificationPreferences } = req.body;
 
     const profile = await userService.updateProfile(userId, {
       theme,
       customization,
-      profileImageId
+      profileImageId,
+      notificationPreferences,
     });
 
     successResponse.ok(res, { profile: profile.profile }, 'PROFILE_UPDATED');
-  })
+  }),
 };

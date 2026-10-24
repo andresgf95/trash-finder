@@ -13,6 +13,7 @@ const envSchema = z.object({
   DB_USER: z.string().optional(),
   DB_PASSWORD: z.string().optional(),
   DB_URL: z.string().optional(),
+  DB_SSL_CA: z.string().optional(),
 
   JWT_ACCESS_SECRET: z.string().min(32),
   JWT_REFRESH_SECRET: z.string().min(32),
@@ -38,7 +39,7 @@ const envSchema = z.object({
 
   FRONTEND_URL: z.string().url().default('http://localhost:5173'),
 
-  LOG_LEVEL: z.enum(['error', 'warn', 'info', 'debug']).default('debug')
+  LOG_LEVEL: z.enum(['error', 'warn', 'info', 'debug']).default('debug'),
 });
 
 export type Env = z.infer<typeof envSchema>;

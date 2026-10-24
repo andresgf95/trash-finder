@@ -1,5 +1,5 @@
-import { Response } from 'express';
-import { AuthenticatedRequest } from '@middlewares/auth';
+import type { Response } from 'express';
+import type { AuthenticatedRequest } from '@middlewares/auth';
 import { asyncHandler } from '@middlewares/errorHandler';
 import { reportService } from '@services/reportService';
 import { successResponse, errorResponse } from '@utils/apiResponse';
@@ -11,7 +11,12 @@ export const reportController = {
     const { reason, details } = req.body;
     const reporterId = req.user!.userId;
 
-    const report = await reportService.createReport(reporterId, Number(id), reason, details ?? undefined);
+    const report = await reportService.createReport(
+      reporterId,
+      Number(id),
+      reason,
+      details ?? undefined
+    );
 
     successResponse.created(res, { report }, 'REPORT_CREATED');
   }),
@@ -26,8 +31,8 @@ export const reportController = {
     successResponse.ok(res, { reports: result.data }, 'REPORTS_LISTED', {
       pagination: {
         nextCursor: result.nextCursor ?? undefined,
-        hasMore: result.hasMore
-      }
+        hasMore: result.hasMore,
+      },
     });
   }),
 
@@ -41,8 +46,8 @@ export const reportController = {
     successResponse.ok(res, { reports: result.data }, 'REPORTS_LISTED', {
       pagination: {
         nextCursor: result.nextCursor ?? undefined,
-        hasMore: result.hasMore
-      }
+        hasMore: result.hasMore,
+      },
     });
-  })
+  }),
 };

@@ -71,12 +71,12 @@ export class SavedListService {
             {
               association: 'profileImage',
               attributes: ['id', 'filename', 'path', 'mimeType', 'originalName'],
-              required: false
-            }
+              required: false,
+            },
           ],
-          required: false
-        }
-      ]
+          required: false,
+        },
+      ],
     });
 
     return this.mapToSavedObjectData(object, new Date(), author);
@@ -103,22 +103,24 @@ export class SavedListService {
       author: {
         id: object.author.id,
         userName: object.author.userName,
-        profileImage: author?.profile?.profileImage || object.author.profile?.profileImage || null
+        profileImage: author?.profile?.profileImage || object.author.profile?.profileImage || null,
       },
-      location: object.location ? {
-        id: object.location.id,
-        description: object.location.description,
-        latitude: Number(object.location.latitude),
-        longitude: Number(object.location.longitude)
-      } : null,
+      location: object.location
+        ? {
+            id: object.location.id,
+            description: object.location.description,
+            latitude: Number(object.location.latitude),
+            longitude: Number(object.location.longitude),
+          }
+        : null,
       files: (object.files ?? []).map((f: any) => ({
         id: f.id,
         filename: f.filename,
         path: f.path,
         mimeType: f.mimeType,
-        originalName: f.originalName
+        originalName: f.originalName,
       })),
-      savedAt: savedAt || new Date()
+      savedAt: savedAt || new Date(),
     };
   }
 }

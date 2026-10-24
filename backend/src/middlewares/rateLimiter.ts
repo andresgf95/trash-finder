@@ -16,7 +16,7 @@ export const globalRateLimiter = rateLimit({
   handler: (req, res) => {
     errorResponse.rateLimited(res, 'RATE_LIMIT_EXCEEDED');
   },
-  skip: () => isTestEnv && !process.env.ENABLE_RATE_LIMIT_TEST
+  skip: () => isTestEnv && !process.env.ENABLE_RATE_LIMIT_TEST,
 });
 
 export const loginRateLimiter = rateLimit({
@@ -28,7 +28,7 @@ export const loginRateLimiter = rateLimit({
   handler: (req, res) => {
     errorResponse.rateLimited(res, 'RATE_LIMIT_EXCEEDED');
   },
-  skip: () => isTestEnv && !process.env.ENABLE_RATE_LIMIT_TEST
+  skip: () => isTestEnv && !process.env.ENABLE_RATE_LIMIT_TEST,
 });
 
 export const registerRateLimiter = rateLimit({
@@ -40,7 +40,7 @@ export const registerRateLimiter = rateLimit({
   handler: (req, res) => {
     errorResponse.rateLimited(res, 'RATE_LIMIT_EXCEEDED');
   },
-  skip: () => isTestEnv && !process.env.ENABLE_RATE_LIMIT_TEST
+  skip: () => isTestEnv && !process.env.ENABLE_RATE_LIMIT_TEST,
 });
 
 export const refreshTokenRateLimiter = rateLimit({
@@ -52,7 +52,7 @@ export const refreshTokenRateLimiter = rateLimit({
   handler: (req, res) => {
     errorResponse.rateLimited(res, 'RATE_LIMIT_EXCEEDED');
   },
-  skip: () => isTestEnv && !process.env.ENABLE_RATE_LIMIT_TEST
+  skip: () => isTestEnv && !process.env.ENABLE_RATE_LIMIT_TEST,
 });
 
 export function createRateLimiter(options: {
@@ -63,13 +63,13 @@ export function createRateLimiter(options: {
   return rateLimit({
     windowMs: options.windowMs,
     max: options.max,
-    keyGenerator: options.keyGenerator || ((req) => req.ip ?? ''),
+    keyGenerator: options.keyGenerator || (req => req.ip ?? ''),
     message: undefined,
     standardHeaders: true,
     legacyHeaders: false,
     handler: (req, res) => {
       errorResponse.rateLimited(res, 'RATE_LIMIT_EXCEEDED');
     },
-    skip: () => isTestEnv && !process.env.ENABLE_RATE_LIMIT_TEST
+    skip: () => isTestEnv && !process.env.ENABLE_RATE_LIMIT_TEST,
   });
 }

@@ -1,6 +1,17 @@
-import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react'
-import { authApi } from '../api/auth'
-import type { User, AuthTokens } from '../types/api'
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
+import { authApi, userApi } from '../api/endpoints'
+import type { AuthTokens, User } from '../types/api'
+
+interface RegisterData {
+  userName: string
+  email: string
+  password: string
+}
+
+interface ProfileUpdateData {
+  userName?: string
+  email?: string
+}
 
 interface AuthContextType {
   user: User | null
@@ -11,70 +22,86 @@ interface AuthContextType {
   register: (data: RegisterData) => Promise<void>
   logout: () => Promise<void>
   refreshTokens: () => Promise<void>
-  updateProfile: (data: Partial<User>) => Promise<void>
+  updateProfile: (data: ProfileUpdateData) => Promise<void>
 }
 
-interface RegisterData {
-  userName: string
-  email: string
-  password: string
-}
-
+const TOKEN_STORAGE_KEY = 'auth_tokens'
+const USER_STORAGE_KEY = 'user'
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
-export function AuthProvider({ children }: { children: React.ReactNode }) {
+function parseStoredValue<T>(key: string): T | null {
+  const value = localStorage.getItem(key)
+  if (!value) return null
+
+  try {
+    return JSON.parse(value) as T
+  } catch {
+    localStorage.removeItem(key)
+    return null
+  }
+}
+
+function isTokenExpired(token: string): boolean {
+  try {
+    const encodedPayload = token.split('.')[1]
+    if (!encodedPayload) return true
+    const payload = JSON.parse(atob(encodedPayload.replace(/-/g, '+').replace(/_/g, '/'))) as { exp?: number }
+    return typeof payload.exp !== 'number' || payload.exp * 1000 <= Date.now()
+  } catch {
+    return true
+  }
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [tokens, setTokens] = useState<AuthTokens | null>(null)
   const [isLoading, setIsLoading] = useState(true)
 
-  const isAuthenticated = !!user && !!tokens
+  const clearSession = useCallback(() => {
+    setUser(null)
+    setTokens(null)
+    localStorage.removeItem(USER_STORAGE_KEY)
+    localStorage.removeItem(TOKEN_STORAGE_KEY)
+  }, [])
+
+  const saveSession = useCallback((newUser: User, newTokens: AuthTokens) => {
+    setUser(newUser)
+    setTokens(newTokens)
+    localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(newUser))
+    localStorage.setItem(TOKEN_STORAGE_KEY, JSON.stringify(newTokens))
+  }, [])
 
   const loadSession = useCallback(async () => {
+    const storedTokens = parseStoredValue<AuthTokens>(TOKEN_STORAGE_KEY)
+
+    if (!storedTokens?.accessToken || !storedTokens.refreshToken) {
+      clearSession()
+      setIsLoading(false)
+      return
+    }
+
     try {
-      const storedTokens = localStorage.getItem('auth_tokens')
-      const storedUser = localStorage.getItem('user')
-
-      if (storedTokens && storedUser) {
-        const parsedTokens = JSON.parse(storedTokens)
-        const parsedUser = JSON.parse(storedUser)
-
-        // Check if access token is expired
-        const payload = JSON.parse(atob(payedTokens.accessToken.split('.')[1]))
-        const isExpired = payload.exp * 1000 < Date.now()
-
-        if (isExpired) {
-          // Try to refresh
-          await refreshTokens()
-        } else {
-          setTokens(parsedTokens)
-          setUser(parsedUser)
-        }
+      setTokens(storedTokens)
+      if (isTokenExpired(storedTokens.accessToken)) {
+        const refreshedTokens = await authApi.refresh({ refreshToken: storedTokens.refreshToken })
+        localStorage.setItem(TOKEN_STORAGE_KEY, JSON.stringify(refreshedTokens))
+        setTokens(refreshedTokens)
       }
+
+      const currentUser = await authApi.me()
+      localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(currentUser))
+      setUser(currentUser)
     } catch (error) {
-      console.error('Failed to load session:', error)
+      console.error('Failed to restore session:', error)
       clearSession()
     } finally {
       setIsLoading(false)
     }
-  }, [])
+  }, [clearSession])
 
   useEffect(() => {
-    loadSession()
+    void loadSession()
   }, [loadSession])
-
-  const saveSession = (newUser: User, newTokens: AuthTokens) => {
-    setUser(newUser)
-    setTokens(newTokens)
-    localStorage.setItem('user', JSON.stringify(newUser))
-    localStorage.setItem('auth_tokens', JSON.stringify(newTokens))
-  }
-
-  const clearSession = () => {
-    setUser(null)
-    setTokens(null)
-    localStorage.removeItem('user')
-    localStorage.removeItem('auth_tokens')
-  }
 
   const login = async (email: string, password: string) => {
     const response = await authApi.login({ email, password })
@@ -104,22 +131,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       throw new Error('No refresh token available')
     }
 
-    try {
-      const response = await authApi.refresh(tokens.refreshToken)
-      setTokens(response.tokens)
-      localStorage.setItem('auth_tokens', JSON.stringify(response.tokens))
-    } catch (error) {
-      clearSession()
-      throw error
-    }
+    const refreshedTokens = await authApi.refresh({ refreshToken: tokens.refreshToken })
+    localStorage.setItem(TOKEN_STORAGE_KEY, JSON.stringify(refreshedTokens))
+    setTokens(refreshedTokens)
   }
 
-  const updateProfile = async (data: Partial<User>) => {
+  const updateProfile = async (data: ProfileUpdateData) => {
     if (!user) throw new Error('No user logged in')
 
-    const updatedUser = { ...user, ...data }
+    const updatedUser = await userApi.updateProfile(data)
     setUser(updatedUser)
-    localStorage.setItem('user', JSON.stringify(updatedUser))
+    localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(updatedUser))
   }
 
   return (
@@ -128,7 +150,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         user,
         tokens,
         isLoading,
-        isAuthenticated,
+        isAuthenticated: !!user && !!tokens,
         login,
         register,
         logout,

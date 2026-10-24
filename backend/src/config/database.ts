@@ -1,4 +1,5 @@
-import { Sequelize, Dialect } from 'sequelize';
+import type { Dialect } from 'sequelize';
+import { Sequelize } from 'sequelize';
 import { getEnv } from './env';
 
 const env = getEnv();
@@ -12,28 +13,43 @@ function createSequelizeInstance(): Sequelize {
     return new Sequelize({
       dialect: 'sqlite',
       storage: env.DB_STORAGE,
-      logging: env.NODE_ENV === 'development' ? (msg: string) => console.debug('[SQL]', msg) : false,
+      logging:
+        env.NODE_ENV === 'development' ? (msg: string) => console.debug('[SQL]', msg) : false,
       pool: {
         max: 5,
         min: 0,
         acquire: 30000,
-        idle: 10000
+        idle: 10000,
       },
       define: {
         underscored: true,
         timestamps: true,
-        paranoid: true
-      }
+        paranoid: true,
+      },
     });
   }
 
   if (dialect === 'postgres') {
     if (!env.DB_URL && (!env.DB_HOST || !env.DB_NAME || !env.DB_USER)) {
-      throw new Error('PostgreSQL configuration incomplete. Provide DB_URL or DB_HOST, DB_NAME, DB_USER');
+      throw new Error(
+        'PostgreSQL configuration incomplete. Provide DB_URL or DB_HOST, DB_NAME, DB_USER'
+      );
     }
 
+    const ssl =
+      env.NODE_ENV === 'production'
+        ? {
+            require: true,
+            rejectUnauthorized: true,
+            ...(env.DB_SSL_CA ? { ca: env.DB_SSL_CA } : {}),
+          }
+        : false;
+
     if (env.DB_URL) {
-      return new Sequelize(env.DB_URL);
+      return new Sequelize(env.DB_URL, {
+        dialect: 'postgres',
+        dialectOptions: { ssl },
+      });
     }
 
     return new Sequelize({
@@ -43,21 +59,22 @@ function createSequelizeInstance(): Sequelize {
       username: env.DB_USER,
       password: env.DB_PASSWORD,
       dialect: 'postgres',
-      logging: env.NODE_ENV === 'development' ? (msg: string) => console.debug('[SQL]', msg) : false,
+      logging:
+        env.NODE_ENV === 'development' ? (msg: string) => console.debug('[SQL]', msg) : false,
       pool: {
         max: 10,
         min: 2,
         acquire: 30000,
-        idle: 10000
+        idle: 10000,
       },
       define: {
         underscored: true,
         timestamps: true,
-        paranoid: true
+        paranoid: true,
       },
       dialectOptions: {
-        ssl: env.NODE_ENV === 'production' ? { require: true, rejectUnauthorized: false } : false
-      }
+        ssl,
+      },
     });
   }
 

@@ -1,27 +1,44 @@
-import { useQuery, useMutation, useQueryClient, UseQueryOptions, UseMutationOptions } from '@tanstack/react-query'
-import { api } from './endpoints'
-import type {
-  FeedParams,
-  SearchParams,
-  CreateObjectData,
-  UpdateObjectData,
-  AnyObject,
-  PaginatedResponse,
-  SavedListItem,
-  SwapData,
-  Company,
-  ImpactMetrics,
-  ReportData,
-  User,
-  AuthTokens,
-  LoginData,
-  RegisterData,
-  RefreshTokenData,
-} from '../types/api'
+import {
+  useInfiniteQuery,
+  useQuery,
+  useMutation,
+  useQueryClient,
+  type InfiniteData,
+  type UseInfiniteQueryOptions,
+  type UseQueryOptions,
+  type UseMutationOptions,
+} from '@tanstack/react-query'
+import api from './endpoints'
 import { queryKeys } from './queryKeys'
+import type {
+  AnyObject,
+  AuthTokens,
+  CreateObjectData,
+  LoginData,
+  ObjectFeedResponse,
+  ObjectFeedItem,
+  ReportData,
+  RegisterData,
+  SavedListResponse,
+  SearchParams,
+  SwapData,
+  SwapRecord,
+  UpdateObjectData,
+  User,
+  UploadedFile,
+  SwapListResponse,
+  SwapResponse,
+  Company,
+  CompanyDashboard,
+  ImpactMetrics,
+  LeaderboardEntry,
+  SwapMetrics,
+  NotificationListResponse,
+  NotificationPreferences,
+} from '../types/api'
 
 // Auth hooks
-export function useLogin(options?: UseMutationOptions<{ user: any; tokens: any }, Error, { email: string; password: string }>) {
+export function useLogin(options?: UseMutationOptions<{ user: User; tokens: AuthTokens }, Error, LoginData>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: api.auth.login,
@@ -33,7 +50,7 @@ export function useLogin(options?: UseMutationOptions<{ user: any; tokens: any }
   })
 }
 
-export function useRegister(options?: UseMutationOptions<any, Error, { userName: string; email: string; password: string }>) {
+export function useRegister(options?: UseMutationOptions<{ user: User; tokens: AuthTokens }, Error, RegisterData>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: api.auth.register,
@@ -72,38 +89,44 @@ export function useAuth() {
 }
 
 // Feed hooks
-export function useFeed(params: { cursor?: string; limit?: number; userId?: number } = {}, options?: UseQueryOptions<any, Error>) {
-  return useQuery({
+type InfiniteObjectOptions = UseInfiniteQueryOptions<ObjectFeedResponse, Error, InfiniteData<ObjectFeedResponse, string | undefined>, readonly unknown[], string | undefined>
+
+export function useFeed(params: { cursor?: string; limit?: number; userId?: number } = {}, options?: InfiniteObjectOptions) {
+  return useInfiniteQuery({
     queryKey: ['feed', 'list', params],
-    queryFn: () => api.objects.getFeed(params),
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) => api.objects.getFeed({ ...params, cursor: pageParam as string | undefined }),
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     staleTime: 30 * 1000,
     ...options,
   })
 }
 
-export function useInfiniteFeed(params: { cursor?: string; limit?: number; userId?: number } = {}, options?: UseQueryOptions<any, Error>) {
-  return useQuery({
+export function useInfiniteFeed(params: { cursor?: string; limit?: number; userId?: number } = {}, options?: InfiniteObjectOptions) {
+  return useInfiniteQuery({
     queryKey: ['feed', 'infinite', params],
-    queryFn: ({ pageParam }) => api.objects.getFeed({ ...params, cursor: pageParam }),
-    getNextPageParam: (lastPage) => lastPage.nextCursor,
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) => api.objects.getFeed({ ...params, cursor: pageParam as string | undefined }),
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     staleTime: 30 * 1000,
     ...options,
   })
 }
 
 // Search hooks
-export function useSearch(params: { q?: string; latitude?: number; longitude?: number; radius?: number; tags?: string; cursor?: string; limit?: number } = {}, options?: UseQueryOptions<any, Error>) {
-  return useQuery({
+export function useSearch(params: SearchParams = {}, options?: InfiniteObjectOptions) {
+  return useInfiniteQuery({
     queryKey: ['search', 'list', params],
-    queryFn: () => api.objects.search(params),
-    enabled: Object.keys(params).length > 0,
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) => api.objects.search({ ...params, cursor: pageParam as string | undefined }),
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     staleTime: 30 * 1000,
     ...options,
   })
 }
 
 // Object hooks
-export function useObject(id: number, userId?: number, options?: UseQueryOptions<any, Error>) {
+export function useObject(id: number, userId?: number, options?: UseQueryOptions<{ object: AnyObject }, Error>) {
   return useQuery({
     queryKey: ['objects', 'detail', id],
     queryFn: () => api.objects.getById(id, userId),
@@ -113,10 +136,12 @@ export function useObject(id: number, userId?: number, options?: UseQueryOptions
   })
 }
 
-export function useCreateObject(options?: UseMutationOptions<any, Error, any>) {
+export function useCreateObject(
+  options?: UseMutationOptions<{ object: AnyObject }, Error, CreateObjectData>
+) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (data: any) => api.objects.create(data),
+    mutationFn: (data) => api.objects.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['feed'] })
       queryClient.invalidateQueries({ queryKey: ['search'] })
@@ -125,11 +150,17 @@ export function useCreateObject(options?: UseMutationOptions<any, Error, any>) {
   })
 }
 
-export function useUpdateObject(options?: UseMutationOptions<any, Error, { id: number; data: any }>) {
+export function useUpdateObject(
+  options?: UseMutationOptions<
+    { object: AnyObject },
+    Error,
+    { id: number; data: UpdateObjectData }
+  >
+) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ id, data }) => api.objects.update(id, data),
-    onSuccess: (data, variables) => {
+    onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['objects', 'detail', variables.id] })
       queryClient.invalidateQueries({ queryKey: ['feed'] })
       queryClient.invalidateQueries({ queryKey: ['search'] })
@@ -151,25 +182,18 @@ export function useDeleteObject(options?: UseMutationOptions<void, Error, number
   })
 }
 
-// File hooks
-export function useFileUpload(options?: UseMutationOptions<string[], Error, File[]>) {
-  return useMutation({
-    mutationFn: (files: File[]) => api.files.upload(files),
-    ...options,
-  })
-}
 
 // Saved List hooks
-export function useSavedList(params = { cursor: undefined, limit: 20 }, options?: UseQueryOptions<any, Error>) {
+export function useSavedList(options?: UseQueryOptions<SavedListResponse, Error>) {
   return useQuery({
-    queryKey: ['saved', 'list', params],
-    queryFn: () => api.savedList.getList(params),
+    queryKey: ['saved', 'list'],
+    queryFn: () => api.savedList.getList(),
     staleTime: 30 * 1000,
     ...options,
   })
 }
 
-export function useAddToSaved(options?: UseMutationOptions<any, Error, number>) {
+export function useAddToSaved(options?: UseMutationOptions<ObjectFeedItem, Error, number>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (objectId: number) => api.savedList.add(objectId),
@@ -193,7 +217,7 @@ export function useRemoveFromSaved(options?: UseMutationOptions<void, Error, num
   })
 }
 
-export function useCheckSaved(objectId: number, options?: UseQueryOptions<any, Error>) {
+export function useCheckSaved(objectId: number, options?: UseQueryOptions<{ isSaved: boolean }, Error>) {
   return useQuery({
     queryKey: ['saved', 'check', objectId],
     queryFn: () => api.savedList.check(objectId),
@@ -204,10 +228,10 @@ export function useCheckSaved(objectId: number, options?: UseQueryOptions<any, E
 }
 
 // Swap hooks
-export function useCreateSwap(options?: UseMutationOptions<any, Error, any>) {
+export function useCreateSwap(options?: UseMutationOptions<{ swap: SwapRecord }, Error, SwapData>) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (data: any) => api.swaps.create(data),
+    mutationFn: (data) => api.swaps.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['swaps', 'my'] })
     },
@@ -215,16 +239,50 @@ export function useCreateSwap(options?: UseMutationOptions<any, Error, any>) {
   })
 }
 
-export function useMySwaps(params = { cursor: undefined, limit: 20 }, options?: UseQueryOptions<any, Error>) {
+export function useMySwaps(params: { cursor?: string; limit?: number } = { limit: 20 }, options?: UseQueryOptions<SwapListResponse, Error>) {
   return useQuery({
     queryKey: ['swaps', 'my', params],
-    queryFn: () => api.swaps.getMySwaps(params),
+    queryFn: () => api.swaps.getMySwaps(params.cursor, params.limit),
     staleTime: 30 * 1000,
     ...options,
   })
 }
 
-export function useAcceptSwap(options?: UseMutationOptions<any, Error, number>) {
+export function useSwapMetrics(options?: UseQueryOptions<SwapMetrics, Error>) {
+  return useQuery({
+    queryKey: ['swaps', 'metrics'],
+    queryFn: () => api.swaps.metrics(),
+    staleTime: 60 * 1000,
+    ...options,
+  })
+}
+
+export function useNotifications(options?: UseQueryOptions<NotificationListResponse, Error>) {
+  return useQuery({
+    queryKey: ['notifications'],
+    queryFn: () => api.notifications.list(),
+    staleTime: 30 * 1000,
+    ...options,
+  })
+}
+
+export function useMarkNotificationRead() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: number) => api.notifications.markRead(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['notifications'] }),
+  })
+}
+
+export function useMarkAllNotificationsRead() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => api.notifications.markAllRead(),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['notifications'] }),
+  })
+}
+
+export function useAcceptSwap(options?: UseMutationOptions<SwapResponse, Error, number>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (swapId: number) => api.swaps.accept(swapId),
@@ -235,7 +293,7 @@ export function useAcceptSwap(options?: UseMutationOptions<any, Error, number>) 
   })
 }
 
-export function useRejectSwap(options?: UseMutationOptions<any, Error, number>) {
+export function useRejectSwap(options?: UseMutationOptions<SwapResponse, Error, number>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (swapId: number) => api.swaps.reject(swapId),
@@ -246,8 +304,33 @@ export function useRejectSwap(options?: UseMutationOptions<any, Error, number>) 
   })
 }
 
+export function useCompleteSwap(options?: UseMutationOptions<SwapResponse, Error, number>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (swapId: number) => api.swaps.complete(swapId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['swaps', 'my'] })
+      queryClient.invalidateQueries({ queryKey: ['feed'] })
+      queryClient.invalidateQueries({ queryKey: ['impact'] })
+    },
+    ...options,
+  })
+}
+
+export function useCancelSwap(options?: UseMutationOptions<void, Error, number>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (swapId: number) => api.swaps.cancel(swapId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['swaps', 'my'] })
+      queryClient.invalidateQueries({ queryKey: ['feed'] })
+    },
+    ...options,
+  })
+}
+
 // Company hooks
-export function useCompany(slug: string, options?: UseQueryOptions<any, Error>) {
+export function useCompany(slug: string, options?: UseQueryOptions<{ company: Company }, Error>) {
   return useQuery({
     queryKey: ['companies', 'detail', slug],
     queryFn: () => api.companies.getProfile(slug),
@@ -257,7 +340,7 @@ export function useCompany(slug: string, options?: UseQueryOptions<any, Error>) 
   })
 }
 
-export function useCompanyDashboard(options?: UseQueryOptions<any, Error>) {
+export function useCompanyDashboard(options?: UseQueryOptions<{ company: CompanyDashboard }, Error>) {
   return useQuery({
     queryKey: ['companies', 'dashboard'],
     queryFn: () => api.companies.getDashboard(),
@@ -266,8 +349,21 @@ export function useCompanyDashboard(options?: UseQueryOptions<any, Error>) {
   })
 }
 
+export function useRequestCompanyVerification(
+  options?: UseMutationOptions<{ company: Company }, Error, number>
+) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (companyId: number) => api.companies.requestVerification(companyId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['companies'] })
+    },
+    ...options,
+  })
+}
+
 // Impact hooks
-export function useUserImpact(options?: UseQueryOptions<any, Error>) {
+export function useUserImpact(options?: UseQueryOptions<ImpactMetrics, Error>) {
   return useQuery({
     queryKey: ['impact', 'user'],
     queryFn: () => api.impact.getUserImpact(),
@@ -276,7 +372,7 @@ export function useUserImpact(options?: UseQueryOptions<any, Error>) {
   })
 }
 
-export function useCompanyImpact(companyId: number, options?: UseQueryOptions<any, Error>) {
+export function useCompanyImpact(companyId: number, options?: UseQueryOptions<ImpactMetrics, Error>) {
   return useQuery({
     queryKey: ['impact', 'company', companyId],
     queryFn: () => api.impact.getCompanyImpact(companyId),
@@ -286,7 +382,7 @@ export function useCompanyImpact(companyId: number, options?: UseQueryOptions<an
   })
 }
 
-export function useGlobalImpact(options?: UseQueryOptions<any, Error>) {
+export function useGlobalImpact(options?: UseQueryOptions<ImpactMetrics, Error>) {
   return useQuery({
     queryKey: ['impact', 'global'],
     queryFn: () => api.impact.getGlobalImpact(),
@@ -295,7 +391,7 @@ export function useGlobalImpact(options?: UseQueryOptions<any, Error>) {
   })
 }
 
-export function useLeaderboard(type: 'users' | 'companies', period: 'week' | 'month' | 'year', limit = 10, options?: UseQueryOptions<any, Error>) {
+export function useLeaderboard(type: 'users' | 'companies', period: 'week' | 'month' | 'year', limit = 10, options?: UseQueryOptions<LeaderboardEntry[], Error>) {
   return useQuery({
     queryKey: ['impact', 'leaderboard', type, period, limit],
     queryFn: () => api.impact.getLeaderboard(type, period, limit),
@@ -305,10 +401,10 @@ export function useLeaderboard(type: 'users' | 'companies', period: 'week' | 'mo
 }
 
 // Report hooks
-export function useCreateReport(objectId: number, options?: UseMutationOptions<any, Error, any>) {
+export function useCreateReport(objectId: number, options?: UseMutationOptions<unknown, Error, ReportData>) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (data: any) => api.reports.create(objectId, data),
+    mutationFn: (data) => api.reports.create(objectId, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['reports', 'object', objectId] })
     },
@@ -316,29 +412,38 @@ export function useCreateReport(objectId: number, options?: UseMutationOptions<a
   })
 }
 
-export function useObjectReports(objectId: number, params = { cursor: undefined, limit: 20 }, options?: UseQueryOptions<any, Error>) {
+export function useObjectReports(objectId: number, params = { cursor: undefined, limit: 20 }, options?: UseQueryOptions<unknown, Error>) {
   return useQuery({
     queryKey: ['reports', 'object', objectId, params],
-    queryFn: () => api.reports.getObjectReports(objectId, params),
+    queryFn: () => api.reports.getObjectReports(objectId, params.cursor, params.limit),
     enabled: !!objectId,
     staleTime: 30 * 1000,
     ...options,
   })
 }
 
-export function useMyReports(params = { cursor: undefined, limit: 20 }, options?: UseQueryOptions<any, Error>) {
+export function useMyReports(params = { cursor: undefined, limit: 20 }, options?: UseQueryOptions<unknown, Error>) {
   return useQuery({
     queryKey: ['reports', 'my', params],
-    queryFn: () => api.reports.getMyReports(params),
+    queryFn: () => api.reports.getMyReports(params.cursor, params.limit),
     staleTime: 30 * 1000,
     ...options,
   })
 }
 
 // File hooks
-export function useFileUpload(options?: UseMutationOptions<string[], Error, File[]>) {
+export function useFileUpload(options?: UseMutationOptions<UploadedFile[], Error, File[]>) {
   return useMutation({
     mutationFn: (files: File[]) => api.files.upload(files),
     ...options,
+  })
+}
+
+export function useUpdateNotificationPreferences() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (notificationPreferences: NotificationPreferences) =>
+      api.users.updateSettings({ notificationPreferences }),
+    onSuccess: (user) => queryClient.setQueryData(queryKeys.auth.user(), user),
   })
 }

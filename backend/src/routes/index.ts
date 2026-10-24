@@ -5,6 +5,11 @@ import fileRoutes from './fileRoutes';
 import userRoutes from './userRoutes';
 import savedListRoutes from './savedListRoutes';
 import reportRoutes from './reportRoutes';
+import swapRoutes from './swapRoutes';
+import companyRoutes from './companyRoutes';
+import impactRoutes from './impactRoutes';
+import { getSequelize } from '@config/database';
+import notificationRoutes from './notificationRoutes';
 
 const router = Router();
 
@@ -14,14 +19,27 @@ router.use('/objects', objectRoutes);
 router.use('/files', fileRoutes);
 router.use('/users', userRoutes);
 router.use('/savedList', savedListRoutes);
+router.use('/swaps', swapRoutes);
+router.use('/companies', companyRoutes);
+router.use('/impact', impactRoutes);
+router.use('/notifications', notificationRoutes);
 
-let startTime = Date.now();
+const startTime = Date.now();
 
 router.get('/health', (_, res) => {
-  res.json({ 
-    status: 'ok', 
+  res.json({
+    status: 'ok',
     timestamp: new Date().toISOString(),
-    uptime: Math.floor((Date.now() - startTime) / 1000)
+    uptime: Math.floor((Date.now() - startTime) / 1000),
+  });
+
+  router.get('/ready', async (_, res) => {
+    try {
+      await getSequelize().authenticate();
+      res.json({ status: 'ready', timestamp: new Date().toISOString() });
+    } catch {
+      res.status(503).json({ status: 'unready', timestamp: new Date().toISOString() });
+    }
   });
 });
 

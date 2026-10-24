@@ -1,4 +1,5 @@
-import { QueryInterface, DataTypes } from 'sequelize';
+import type { QueryInterface } from 'sequelize';
+import { DataTypes } from 'sequelize';
 
 module.exports = {
   async up(queryInterface: QueryInterface): Promise<void> {
@@ -6,48 +7,48 @@ module.exports = {
       id: {
         type: DataTypes.INTEGER,
         autoIncrement: true,
-        primaryKey: true
+        primaryKey: true,
       },
       user_id: {
         type: DataTypes.INTEGER,
         allowNull: false,
         references: {
           model: 'users',
-          key: 'id'
+          key: 'id',
         },
         onDelete: 'CASCADE',
-        onUpdate: 'CASCADE'
+        onUpdate: 'CASCADE',
       },
       token_hash: {
         type: DataTypes.STRING,
-        allowNull: false
+        allowNull: false,
       },
       user_agent: {
         type: DataTypes.TEXT,
-        allowNull: true
+        allowNull: true,
       },
       ip_address: {
         type: DataTypes.STRING,
-        allowNull: true
+        allowNull: true,
       },
       expires_at: {
         type: DataTypes.DATE,
-        allowNull: false
+        allowNull: false,
       },
       revoked_at: {
         type: DataTypes.DATE,
-        allowNull: true
+        allowNull: true,
       },
       created_at: {
         type: DataTypes.DATE,
         allowNull: false,
-        defaultValue: DataTypes.NOW
+        defaultValue: DataTypes.NOW,
       },
       updated_at: {
         type: DataTypes.DATE,
         allowNull: false,
-        defaultValue: DataTypes.NOW
-      }
+        defaultValue: DataTypes.NOW,
+      },
     });
 
     await queryInterface.addIndex('refresh_tokens', ['user_id']);
@@ -58,5 +59,5 @@ module.exports = {
 
   async down(queryInterface: QueryInterface): Promise<void> {
     await queryInterface.dropTable('refresh_tokens');
-  }
+  },
 };

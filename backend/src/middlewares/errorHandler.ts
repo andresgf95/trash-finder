@@ -1,4 +1,4 @@
-import { Request, Response, NextFunction } from 'express';
+import type { Request, Response, NextFunction } from 'express';
 import { ZodError } from 'zod';
 import { createResponse, errorResponse } from '@utils/apiResponse';
 import { ERROR_CODES, HTTP_STATUS } from '@utils/constants';
@@ -11,7 +11,7 @@ import {
   NotFoundError,
   ConflictError,
   RateLimitError,
-  isAppError
+  isAppError,
 } from '@errors';
 
 const env = getEnv();
@@ -24,12 +24,21 @@ export {
   NotFoundError,
   ConflictError,
   RateLimitError,
-  isAppError
+  isAppError,
 };
 
 export function errorHandler(err: unknown, req: Request, res: Response, next: NextFunction): void {
   const error = err as Error;
-  console.error(`[ERROR] ${error.name}: ${error.message}`);
+  console.error(
+    JSON.stringify({
+      level: 'error',
+      requestId: res.locals.requestId,
+      method: req.method,
+      path: req.path,
+      name: error.name,
+      message: error.message,
+    })
+  );
   if (env.NODE_ENV === 'development') {
     console.error(error.stack);
   }
@@ -38,17 +47,20 @@ export function errorHandler(err: unknown, req: Request, res: Response, next: Ne
     const details = error.errors.map(e => ({
       field: e.path.join('.'),
       message: e.message,
-      code: e.code
+      code: e.code,
     }));
     errorResponse.badRequest(res, 'VALIDATION_FAILED', undefined, details);
     return;
   }
 
-  if (error.name === 'SequelizeValidationError' || error.name === 'SequelizeUniqueConstraintError') {
+  if (
+    error.name === 'SequelizeValidationError' ||
+    error.name === 'SequelizeUniqueConstraintError'
+  ) {
     const details = (error as any).errors?.map((e: any) => ({
       field: e.path,
       message: e.message,
-      type: e.type
+      type: e.type,
     }));
     errorResponse.badRequest(res, 'VALIDATION_FAILED', undefined, details);
     return;
@@ -70,17 +82,22 @@ export function errorHandler(err: unknown, req: Request, res: Response, next: Ne
   }
 
   if (isAppError(err)) {
-    const appError = err as AppError;
+    const appError = err;
     createResponse(res, appError.statusCode, {
       success: false,
       customMessage: appError.message,
       errorCode: appError.code,
-      errorDetails: appError.details
+      errorDetails: appError.details,
     });
     return;
   }
 
-  if (error instanceof SyntaxError && 'status' in error && error.status === 400 && 'body' in error) {
+  if (
+    error instanceof SyntaxError &&
+    'status' in error &&
+    error.status === 400 &&
+    'body' in error
+  ) {
     errorResponse.badRequest(res, 'VALIDATION_FAILED', 'JSON inválido no corpo da petición');
     return;
   }
@@ -90,7 +107,12 @@ export function errorHandler(err: unknown, req: Request, res: Response, next: Ne
     return;
   }
 
-  errorResponse.internal(res, 'INTERNAL_ERROR', 'Erro interno do servidor', env.NODE_ENV === 'development' ? error.message : undefined);
+  errorResponse.internal(
+    res,
+    'INTERNAL_ERROR',
+    'Erro interno do servidor',
+    env.NODE_ENV === 'development' ? error.message : undefined
+  );
 }
 
 export function notFoundHandler(req: Request, res: Response): void {

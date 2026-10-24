@@ -2,7 +2,12 @@ import { User, UserProfile, File } from '@models';
 import { userRepository } from '@repositories/userRepository';
 import { fileRepository } from '@repositories/fileRepository';
 import { hashPassword, comparePassword, validatePasswordStrength } from '@utils/password';
-import { NotFoundError, ConflictError, ValidationError, AuthorizationError } from '@middlewares/errorHandler';
+import {
+  NotFoundError,
+  ConflictError,
+  ValidationError,
+  AuthorizationError,
+} from '@middlewares/errorHandler';
 
 export interface UserProfileData {
   id: number;
@@ -13,6 +18,7 @@ export interface UserProfileData {
   profile: {
     theme: 'light' | 'dark';
     customization: Record<string, unknown>;
+    notificationPreferences: Record<string, boolean>;
     profileImage: {
       id: number;
       filename: string;
@@ -40,16 +46,21 @@ export class UserService {
       profile: {
         theme: user.profile?.theme || 'light',
         customization: user.profile?.customization || {},
-        profileImage: user.profile?.profileImage || null
-      }
+        notificationPreferences: user.profile?.notificationPreferences || {},
+        profileImage: user.profile?.profileImage || null,
+      },
     };
   }
 
-  async updateProfile(userId: number, data: {
-    theme?: 'light' | 'dark';
-    customization?: Record<string, unknown>;
-    profileImageId?: number | null;
-  }): Promise<UserProfileData> {
+  async updateProfile(
+    userId: number,
+    data: {
+      theme?: 'light' | 'dark';
+      customization?: Record<string, unknown>;
+      profileImageId?: number | null;
+      notificationPreferences?: Record<string, boolean>;
+    }
+  ): Promise<UserProfileData> {
     const user = await userRepository.findById(userId);
 
     if (!user) {
@@ -68,12 +79,16 @@ export class UserService {
     return this.getProfile(userId);
   }
 
-  async updateUser(userId: number, data: {
-    userName?: string;
-    email?: string;
-    currentPassword?: string;
-    newPassword?: string;
-  }): Promise<UserProfileData> {
+  async updateUser(
+    userId: number,
+    data: {
+      userName?: string;
+      email?: string;
+      currentPassword?: string;
+      newPassword?: string;
+      notificationPreferences?: Record<string, boolean>;
+    }
+  ): Promise<UserProfileData> {
     const user = await userRepository.findById(userId);
 
     if (!user) {
@@ -110,6 +125,11 @@ export class UserService {
     }
 
     await userRepository.updateUser(userId, data);
+    if (data.notificationPreferences !== undefined) {
+      await userRepository.updateProfile(userId, {
+        notificationPreferences: data.notificationPreferences,
+      });
+    }
 
     return this.getProfile(userId);
   }

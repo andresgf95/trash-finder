@@ -1,4 +1,4 @@
-import { Response } from 'express';
+import type { Response } from 'express';
 import { HTTP_STATUS, ERROR_CODES } from './constants';
 
 export interface PaginationMeta {
@@ -63,10 +63,11 @@ const galicianMessages = {
   REFRESH_TOKEN_REVOKED: 'Sesión revocada. Inicia sesión de novo.',
   USER_ALREADY_EXISTS: 'O nome de usuario ou email xa están en uso',
   INVALID_CREDENTIALS: 'Credenciais incorrectas',
-  PASSWORD_TOO_WEAK: 'A contrasinal é moi feba. Debe ter 8+ caracteres, maiúscula, minúscula, número e símbolo.',
+  PASSWORD_TOO_WEAK:
+    'A contrasinal é moi feba. Debe ter 8+ caracteres, maiúscula, minúscula, número e símbolo.',
   OBJECT_NOT_OWNER: 'Non podes modificar un obxeto que non teu',
   ALREADY_SAVED: 'Este obxeto xa está na túa lista de gardados',
-  NOT_SAVED: 'Este obxeto non está na túa lista de gardados'
+  NOT_SAVED: 'Este obxeto non está na túa lista de gardados',
 } as const;
 
 export type GalicianMessageKey = keyof typeof galicianMessages;
@@ -95,15 +96,17 @@ export function createResponse<T>(
     success,
     data,
     message: customMessage || (messageKey ? galicianMessages[messageKey] : undefined),
-    error: errorCode ? {
-      code: errorCode,
-      message: messageKey ? galicianMessages[messageKey] : (customMessage || 'Erro descoñecido'),
-      details: errorDetails
-    } : undefined,
+    error: errorCode
+      ? {
+          code: errorCode,
+          message: messageKey ? galicianMessages[messageKey] : customMessage || 'Erro descoñecido',
+          details: errorDetails,
+        }
+      : undefined,
     meta: {
       ...meta,
-      timestamp: meta?.timestamp ?? new Date().toISOString()
-    }
+      timestamp: meta?.timestamp ?? new Date().toISOString(),
+    },
   };
 
   return res.status(statusCode).json(response);
@@ -117,17 +120,22 @@ export const successResponse = {
     createResponse(res, HTTP_STATUS.CREATED, { success: true, data, messageKey, meta }),
 
   noContent: (res: Response, messageKey?: GalicianMessageKey) =>
-    createResponse(res, HTTP_STATUS.NO_CONTENT, { success: true, messageKey })
+    createResponse(res, HTTP_STATUS.NO_CONTENT, { success: true, messageKey }),
 };
 
 export const errorResponse = {
-  badRequest: (res: Response, messageKey?: GalicianMessageKey, customMessage?: string, details?: unknown) =>
+  badRequest: (
+    res: Response,
+    messageKey?: GalicianMessageKey,
+    customMessage?: string,
+    details?: unknown
+  ) =>
     createResponse(res, HTTP_STATUS.BAD_REQUEST, {
       success: false,
       messageKey,
       customMessage,
       errorCode: ERROR_CODES.VALIDATION_ERROR,
-      errorDetails: details
+      errorDetails: details,
     }),
 
   unauthorized: (res: Response, messageKey?: GalicianMessageKey, customMessage?: string) =>
@@ -135,7 +143,7 @@ export const errorResponse = {
       success: false,
       messageKey,
       customMessage,
-      errorCode: ERROR_CODES.AUTHENTICATION_ERROR
+      errorCode: ERROR_CODES.AUTHENTICATION_ERROR,
     }),
 
   forbidden: (res: Response, messageKey?: GalicianMessageKey, customMessage?: string) =>
@@ -143,7 +151,7 @@ export const errorResponse = {
       success: false,
       messageKey,
       customMessage,
-      errorCode: ERROR_CODES.AUTHORIZATION_ERROR
+      errorCode: ERROR_CODES.AUTHORIZATION_ERROR,
     }),
 
   notFound: (res: Response, messageKey?: GalicianMessageKey, customMessage?: string) =>
@@ -151,7 +159,7 @@ export const errorResponse = {
       success: false,
       messageKey,
       customMessage,
-      errorCode: ERROR_CODES.NOT_FOUND
+      errorCode: ERROR_CODES.NOT_FOUND,
     }),
 
   conflict: (res: Response, messageKey?: GalicianMessageKey, customMessage?: string) =>
@@ -159,57 +167,62 @@ export const errorResponse = {
       success: false,
       messageKey,
       customMessage,
-      errorCode: ERROR_CODES.CONFLICT
+      errorCode: ERROR_CODES.CONFLICT,
     }),
 
   rateLimited: (res: Response, messageKey?: GalicianMessageKey) =>
     createResponse(res, HTTP_STATUS.TOO_MANY_REQUESTS, {
       success: false,
       messageKey,
-      errorCode: ERROR_CODES.RATE_LIMIT_EXCEEDED
+      errorCode: ERROR_CODES.RATE_LIMIT_EXCEEDED,
     }),
 
-  internal: (res: Response, messageKey?: GalicianMessageKey, customMessage?: string, details?: unknown) =>
+  internal: (
+    res: Response,
+    messageKey?: GalicianMessageKey,
+    customMessage?: string,
+    details?: unknown
+  ) =>
     createResponse(res, HTTP_STATUS.INTERNAL_SERVER_ERROR, {
       success: false,
       messageKey,
       customMessage,
       errorCode: ERROR_CODES.INTERNAL_ERROR,
-      errorDetails: details
+      errorDetails: details,
     }),
 
   fileTooLarge: (res: Response) =>
     createResponse(res, HTTP_STATUS.BAD_REQUEST, {
       success: false,
       messageKey: 'FILE_TOO_LARGE',
-      errorCode: ERROR_CODES.FILE_TOO_LARGE
+      errorCode: ERROR_CODES.FILE_TOO_LARGE,
     }),
 
   invalidFileType: (res: Response) =>
     createResponse(res, HTTP_STATUS.BAD_REQUEST, {
       success: false,
       messageKey: 'INVALID_FILE_TYPE',
-      errorCode: ERROR_CODES.INVALID_FILE_TYPE
+      errorCode: ERROR_CODES.INVALID_FILE_TYPE,
     }),
 
   tokenExpired: (res: Response) =>
     createResponse(res, HTTP_STATUS.UNAUTHORIZED, {
       success: false,
       messageKey: 'TOKEN_EXPIRED',
-      errorCode: ERROR_CODES.TOKEN_EXPIRED
+      errorCode: ERROR_CODES.TOKEN_EXPIRED,
     }),
 
   tokenInvalid: (res: Response) =>
     createResponse(res, HTTP_STATUS.UNAUTHORIZED, {
       success: false,
       messageKey: 'TOKEN_INVALID',
-      errorCode: ERROR_CODES.TOKEN_INVALID
+      errorCode: ERROR_CODES.TOKEN_INVALID,
     }),
 
   refreshTokenRevoked: (res: Response) =>
     createResponse(res, HTTP_STATUS.UNAUTHORIZED, {
       success: false,
       messageKey: 'REFRESH_TOKEN_REVOKED',
-      errorCode: ERROR_CODES.REFRESH_TOKEN_REVOKED
-    })
+      errorCode: ERROR_CODES.REFRESH_TOKEN_REVOKED,
+    }),
 };

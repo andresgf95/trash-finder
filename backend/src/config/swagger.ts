@@ -8,25 +8,26 @@ const swaggerDefinition = {
   info: {
     title: 'Trash Finder API',
     version: '1.0.0',
-    description: 'API para a aplicación comunitaria Trash Finder de localización e compartición de obxectos abandonados',
+    description:
+      'API para a aplicación comunitaria Trash Finder de localización e compartición de obxectos abandonados',
     contact: {
       name: 'Equipo Trash Finder',
-      email: 'dev@trash-finder.app'
+      email: 'dev@trash-finder.app',
     },
     license: {
       name: 'ISC',
-      url: 'https://opensource.org/licenses/ISC'
-    }
+      url: 'https://opensource.org/licenses/ISC',
+    },
   },
   servers: [
     {
       url: `http://localhost:${env.PORT}${env.API_PREFIX}`,
-      description: 'Servidor de desenvolvemento'
+      description: 'Servidor de desenvolvemento',
     },
     {
       url: `https://api.trash-finder.app${env.API_PREFIX}`,
-      description: 'Servidor de produción'
-    }
+      description: 'Servidor de produción',
+    },
   ],
   components: {
     securitySchemes: {
@@ -34,14 +35,14 @@ const swaggerDefinition = {
         type: 'http',
         scheme: 'bearer',
         bearerFormat: 'JWT',
-        description: 'Access Token JWT (expira en 15 min)'
+        description: 'Access Token JWT (expira en 15 min)',
       },
       refreshAuth: {
         type: 'http',
         scheme: 'bearer',
         bearerFormat: 'JWT',
-        description: 'Refresh Token JWT (expira en 7 días)'
-      }
+        description: 'Refresh Token JWT (expira en 7 días)',
+      },
     },
     schemas: {
       // Auth schemas
@@ -54,49 +55,49 @@ const swaggerDefinition = {
             minLength: 3,
             maxLength: 30,
             pattern: '^[a-zA-Z0-9_]+$',
-            description: 'Nome de usuario (só letras, números e guións baixos)'
+            description: 'Nome de usuario (só letras, números e guións baixos)',
           },
           email: {
             type: 'string',
             format: 'email',
             maxLength: 100,
-            description: 'Enderezo de correo electrónico'
+            description: 'Enderezo de correo electrónico',
           },
           password: {
             type: 'string',
             minLength: 8,
             maxLength: 128,
-            description: 'Contrasinal (mín. 8 chars, maiúscula, minúscula, número, símbolo)'
-          }
-        }
+            description: 'Contrasinal (mín. 8 chars, maiúscula, minúscula, número, símbolo)',
+          },
+        },
       },
       LoginRequest: {
         type: 'object',
         required: ['email', 'password'],
         properties: {
           email: { type: 'string', format: 'email' },
-          password: { type: 'string', minLength: 1 }
-        }
+          password: { type: 'string', minLength: 1 },
+        },
       },
       RefreshRequest: {
         type: 'object',
         required: ['refreshToken'],
         properties: {
-          refreshToken: { type: 'string' }
-        }
+          refreshToken: { type: 'string' },
+        },
       },
       LogoutRequest: {
         type: 'object',
         properties: {
-          refreshToken: { type: 'string' }
-        }
+          refreshToken: { type: 'string' },
+        },
       },
       TokensResponse: {
         type: 'object',
         properties: {
           accessToken: { type: 'string', description: 'Access Token JWT (15 min)' },
-          refreshToken: { type: 'string', description: 'Refresh Token JWT (7 días)' }
-        }
+          refreshToken: { type: 'string', description: 'Refresh Token JWT (7 días)' },
+        },
       },
       UserResponse: {
         type: 'object',
@@ -119,19 +120,19 @@ const swaggerDefinition = {
                   filename: { type: 'string' },
                   path: { type: 'string' },
                   mimeType: { type: 'string' },
-                  originalName: { type: 'string' }
-                }
-              }
-            }
-          }
-        }
+                  originalName: { type: 'string' },
+                },
+              },
+            },
+          },
+        },
       },
       AuthResponse: {
         type: 'object',
         properties: {
           user: { $ref: '#/components/schemas/UserResponse' },
-          tokens: { $ref: '#/components/schemas/TokensResponse' }
-        }
+          tokens: { $ref: '#/components/schemas/TokensResponse' },
+        },
       },
 
       // Object schemas
@@ -141,8 +142,8 @@ const swaggerDefinition = {
         properties: {
           description: { type: 'string', minLength: 1, maxLength: 500 },
           latitude: { type: 'number', minimum: -90, maximum: 90 },
-          longitude: { type: 'number', minimum: -180, maximum: 180 }
-        }
+          longitude: { type: 'number', minimum: -180, maximum: 180 },
+        },
       },
       CreateObjectRequest: {
         type: 'object',
@@ -150,16 +151,16 @@ const swaggerDefinition = {
         properties: {
           title: { type: 'string', minLength: 1, maxLength: 100 },
           description: { type: 'string', minLength: 1, maxLength: 2000 },
-          location: { $ref: '#/components/schemas/LocationRequest' }
-        }
+          location: { $ref: '#/components/schemas/LocationRequest' },
+        },
       },
       UpdateObjectRequest: {
         type: 'object',
         properties: {
           title: { type: 'string', minLength: 1, maxLength: 100 },
           description: { type: 'string', minLength: 1, maxLength: 2000 },
-          location: { $ref: '#/components/schemas/LocationRequest' }
-        }
+          location: { $ref: '#/components/schemas/LocationRequest' },
+        },
       },
       FileResponse: {
         type: 'object',
@@ -168,8 +169,8 @@ const swaggerDefinition = {
           filename: { type: 'string' },
           path: { type: 'string' },
           mimeType: { type: 'string' },
-          originalName: { type: 'string' }
-        }
+          originalName: { type: 'string' },
+        },
       },
       AuthorResponse: {
         type: 'object',
@@ -184,10 +185,10 @@ const swaggerDefinition = {
               filename: { type: 'string' },
               path: { type: 'string' },
               mimeType: { type: 'string' },
-              originalName: { type: 'string' }
-            }
-          }
-        }
+              originalName: { type: 'string' },
+            },
+          },
+        },
       },
       LocationResponse: {
         type: 'object',
@@ -195,8 +196,8 @@ const swaggerDefinition = {
           id: { type: 'integer' },
           description: { type: 'string' },
           latitude: { type: 'number' },
-          longitude: { type: 'number' }
-        }
+          longitude: { type: 'number' },
+        },
       },
       ObjectFeedItem: {
         type: 'object',
@@ -208,16 +209,16 @@ const swaggerDefinition = {
           author: { $ref: '#/components/schemas/AuthorResponse' },
           location: { $ref: '#/components/schemas/LocationResponse' },
           files: { type: 'array', items: { $ref: '#/components/schemas/FileResponse' } },
-          isSaved: { type: 'boolean' }
-        }
+          isSaved: { type: 'boolean' },
+        },
       },
       PaginatedObjectsResponse: {
         type: 'object',
         properties: {
           objects: { type: 'array', items: { $ref: '#/components/schemas/ObjectFeedItem' } },
           nextCursor: { type: 'string', nullable: true },
-          hasMore: { type: 'boolean' }
-        }
+          hasMore: { type: 'boolean' },
+        },
       },
 
       // Profile schemas
@@ -226,8 +227,8 @@ const swaggerDefinition = {
         properties: {
           theme: { type: 'string', enum: ['light', 'dark'] },
           customization: { type: 'object' },
-          profileImageId: { type: 'integer', nullable: true }
-        }
+          profileImageId: { type: 'integer', nullable: true },
+        },
       },
       UpdateUserRequest: {
         type: 'object',
@@ -235,8 +236,8 @@ const swaggerDefinition = {
           userName: { type: 'string', minLength: 3, maxLength: 30, pattern: '^[a-zA-Z0-9_]+$' },
           email: { type: 'string', format: 'email', maxLength: 100 },
           currentPassword: { type: 'string' },
-          newPassword: { type: 'string', minLength: 8, maxLength: 128 }
-        }
+          newPassword: { type: 'string', minLength: 8, maxLength: 128 },
+        },
       },
 
       // SavedList schemas
@@ -246,10 +247,10 @@ const swaggerDefinition = {
           {
             type: 'object',
             properties: {
-              savedAt: { type: 'string', format: 'date-time' }
-            }
-          }
-        ]
+              savedAt: { type: 'string', format: 'date-time' },
+            },
+          },
+        ],
       },
 
       // Report schemas
@@ -258,8 +259,8 @@ const swaggerDefinition = {
         required: ['reason'],
         properties: {
           reason: { type: 'string', minLength: 1, maxLength: 500 },
-          details: { type: 'string', maxLength: 1000 }
-        }
+          details: { type: 'string', maxLength: 1000 },
+        },
       },
       ReportResponse: {
         type: 'object',
@@ -278,11 +279,11 @@ const swaggerDefinition = {
             properties: {
               id: { type: 'integer' },
               title: { type: 'string' },
-              author: { $ref: '#/components/schemas/AuthorResponse' }
-            }
+              author: { $ref: '#/components/schemas/AuthorResponse' },
+            },
           },
-          reporter: { $ref: '#/components/schemas/AuthorResponse' }
-        }
+          reporter: { $ref: '#/components/schemas/AuthorResponse' },
+        },
       },
 
       // Standard responses
@@ -300,12 +301,12 @@ const swaggerDefinition = {
                 type: 'object',
                 properties: {
                   nextCursor: { type: 'string', nullable: true },
-                  hasMore: { type: 'boolean' }
-                }
-              }
-            }
-          }
-        }
+                  hasMore: { type: 'boolean' },
+                },
+              },
+            },
+          },
+        },
       },
       ErrorResponse: {
         type: 'object',
@@ -316,96 +317,98 @@ const swaggerDefinition = {
             properties: {
               code: { type: 'string' },
               message: { type: 'string' },
-              details: { type: 'object' }
-            }
+              details: { type: 'object' },
+            },
           },
           meta: {
             type: 'object',
             properties: {
-              timestamp: { type: 'string', format: 'date-time' }
-            }
-          }
-        }
+              timestamp: { type: 'string', format: 'date-time' },
+            },
+          },
+        },
       },
       ValidationErrorDetail: {
         type: 'object',
         properties: {
           field: { type: 'string' },
           message: { type: 'string' },
-          code: { type: 'string' }
-        }
-      }
+          code: { type: 'string' },
+        },
+      },
     },
     parameters: {
       CursorParam: {
         name: 'cursor',
         in: 'query',
         description: 'Cursor para paginación (base64 encoded)',
-        schema: { type: 'string' }
+        schema: { type: 'string' },
       },
       LimitParam: {
         name: 'limit',
         in: 'query',
         description: 'Número de resultados por páxina (máx. 100)',
-        schema: { type: 'integer', minimum: 1, maximum: 100, default: 20 }
+        schema: { type: 'integer', minimum: 1, maximum: 100, default: 20 },
       },
       ObjectIdParam: {
         name: 'id',
         in: 'path',
         required: true,
         description: 'ID do obxecto',
-        schema: { type: 'integer' }
+        schema: { type: 'integer' },
       },
       SearchQueryParam: {
         name: 'q',
         in: 'query',
         description: 'Texto para buscar no título e descrición',
-        schema: { type: 'string', maxLength: 200 }
+        schema: { type: 'string', maxLength: 200 },
       },
       LatitudeParam: {
         name: 'latitude',
         in: 'query',
         description: 'Latitud para filtro xeográfico',
-        schema: { type: 'number', minimum: -90, maximum: 90 }
+        schema: { type: 'number', minimum: -90, maximum: 90 },
       },
       LongitudeParam: {
         name: 'longitude',
         in: 'query',
         description: 'Lonxitude para filtro xeográfico',
-        schema: { type: 'number', minimum: -180, maximum: 180 }
+        schema: { type: 'number', minimum: -180, maximum: 180 },
       },
       RadiusParam: {
         name: 'radius',
         in: 'query',
         description: 'Radio de busca en metros (100-100000, default 5000)',
-        schema: { type: 'integer', minimum: 100, maximum: 100000, default: 5000 }
+        schema: { type: 'integer', minimum: 100, maximum: 100000, default: 5000 },
       },
       TagsParam: {
         name: 'tags',
         in: 'query',
         description: 'Etiquetas separadas por comas',
-        schema: { type: 'string', maxLength: 500 }
-      }
-    }
+        schema: { type: 'string', maxLength: 500 },
+      },
+    },
   },
   security: [{ bearerAuth: [] }],
   tags: [
-    { name: 'Autenticación', description: 'Rexistro, login, renovación de tokens e peche de sesión' },
-    { name: 'Obxectos', description: 'Feed, busca, creación, actualización e eliminación de obxectos' },
+    {
+      name: 'Autenticación',
+      description: 'Rexistro, login, renovación de tokens e peche de sesión',
+    },
+    {
+      name: 'Obxectos',
+      description: 'Feed, busca, creación, actualización e eliminación de obxectos',
+    },
     { name: 'Ficheiros', description: 'Servir e eliminar ficheiros subidos' },
     { name: 'Usuarios', description: 'Perfil de usuario e configuración' },
     { name: 'Gardados', description: 'Lista de obxectos gardados por usuario' },
-    { name: 'Reportes', description: 'Reportes de obxectos e moderación' }
-  ]
+    { name: 'Reportes', description: 'Reportes de obxectos e moderación' },
+  ],
 };
 
 const options = {
   definition: swaggerDefinition,
-  apis: [
-    './src/routes/*.ts',
-    './src/controllers/*.ts',
-    './src/validations/*.ts'
-  ]
+  apis: ['./src/routes/*.ts', './src/controllers/*.ts', './src/validations/*.ts'],
 };
 
 export const swaggerSpec = swaggerJSDoc(options);

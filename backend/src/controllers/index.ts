@@ -10,3 +10,5 @@ export * from './savedListController';
 export { savedListController } from './savedListController';
 export * from './reportController';
 export { reportController } from './reportController';
+export * from './notificationController';
+export { notificationController } from './notificationController';

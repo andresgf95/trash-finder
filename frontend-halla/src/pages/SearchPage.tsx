@@ -1,13 +1,12 @@
 import { useSearch } from '../api/hooks'
 import { ObjectCard } from '../components/ObjectCard'
 import { FeedFilters } from '../components/FeedFilters'
-import { FiFilter, FiMap, FiX } from 'react-icons/fi'
 import { useState } from 'react'
 
 export function SearchPage() {
   const [showMap, setShowMap] = useState(false)
-  const [showFilters, setShowFilters] = useState(false)
-  const { data, isLoading, isError, fetchNextPage, hasNextPage, isFetchingNextPage } = useSearch({})
+  const [query, setQuery] = useState('')
+  const { data, isLoading, isError, fetchNextPage, isFetchingNextPage } = useSearch({ q: query || undefined })
 
   if (isLoading) {
     return (
@@ -32,14 +31,13 @@ export function SearchPage() {
     )
   }
 
-  const objects = data?.pages.flatMap(page => page.data.objects) || []
+  const objects = data?.pages.flatMap(page => page.objects) || []
   const hasMore = data?.pages[data.pages.length - 1]?.hasMore
-  const isFetching = isFetchingNextPage
 
   return (
     <div className="min-h-screen bg-background">
       <div className="sticky top-20 z-30 bg-surface/95 backdrop-blur-sm border-b border-gray-100">
-        <FeedFilters onMapToggle={setShowMap} showMap={showMap} />
+        <FeedFilters onMapToggle={setShowMap} showMap={showMap} onSearch={setQuery} />
       </div>
 
       <div className="container mx-auto px-4 py-6">
@@ -55,7 +53,7 @@ export function SearchPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
               {objects.map((object) => (
                 <ObjectCard key={object.id} object={object} />
-              )}
+              ))}
             </div>
 
             {hasMore && (
@@ -69,8 +67,9 @@ export function SearchPage() {
                 </button>
               </div>
             )}
-        </>
-      )}
+          </>
+        )}
+      </div>
     </div>
   )
 }

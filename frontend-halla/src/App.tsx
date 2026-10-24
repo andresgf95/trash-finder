@@ -10,6 +10,10 @@ import { SavedListPage } from './pages/SavedListPage'
 import { ProfilePage } from './pages/ProfilePage'
 import { Layout } from './components/Layout'
 import { PrivateRoute } from './components/PrivateRoute'
+import { SwapsPage } from './pages/SwapsPage'
+import { ImpactPage } from './pages/ImpactPage'
+import { CompanyPage } from './pages/CompanyPage'
+import { NotificationsPage } from './pages/NotificationsPage'
 
 function App() {
   const { isAuthenticated, isLoading } = useAuth()
@@ -35,6 +39,10 @@ function App() {
         <Route path="/create" element={<PrivateRoute><CreateObjectPage /></PrivateRoute>} />
         <Route path="/object/:id" element={<ObjectDetailPage />} />
         <Route path="/profile/:username" element={<ProfilePage />} />
+        <Route path="/swaps" element={<PrivateRoute><SwapsPage /></PrivateRoute>} />
+        <Route path="/impact" element={<ImpactPage />} />
+        <Route path="/company" element={<PrivateRoute><CompanyPage /></PrivateRoute>} />
+        <Route path="/notifications" element={<PrivateRoute><NotificationsPage /></PrivateRoute>} />
       </Route>
       
       <Route path="*" element={<Navigate to="/" replace />} />

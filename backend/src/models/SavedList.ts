@@ -1,6 +1,7 @@
-import { Model, DataTypes, Optional } from 'sequelize';
+import type { Optional } from 'sequelize';
+import { Model, DataTypes } from 'sequelize';
 import { sequelize } from '../config/database';
-import { User } from './User';
+import type { User } from './User';
 
 interface SavedListAttributes {
   id: number;
@@ -10,9 +11,15 @@ interface SavedListAttributes {
   deletedAt?: Date | null;
 }
 
-interface SavedListCreationAttributes extends Optional<SavedListAttributes, 'id' | 'createdAt' | 'updatedAt' | 'deletedAt'> {}
+interface SavedListCreationAttributes extends Optional<
+  SavedListAttributes,
+  'id' | 'createdAt' | 'updatedAt' | 'deletedAt'
+> {}
 
-export class SavedList extends Model<SavedListAttributes, SavedListCreationAttributes> implements SavedListAttributes {
+export class SavedList
+  extends Model<SavedListAttributes, SavedListCreationAttributes>
+  implements SavedListAttributes
+{
   declare id: number;
   declare userId: number;
   declare readonly createdAt: Date;
@@ -24,31 +31,32 @@ export class SavedList extends Model<SavedListAttributes, SavedListCreationAttri
   declare readonly savedListObjects?: import('./SavedListObject').SavedListObject[];
 }
 
-SavedList.init({
-  id: {
-    type: DataTypes.INTEGER,
-    autoIncrement: true,
-    primaryKey: true
-  },
-  userId: {
-    type: DataTypes.INTEGER,
-    allowNull: false,
-    unique: true,
-    field: 'user_id',
-    references: {
-      model: 'users',
-      key: 'id'
+SavedList.init(
+  {
+    id: {
+      type: DataTypes.INTEGER,
+      autoIncrement: true,
+      primaryKey: true,
     },
-    onDelete: 'CASCADE',
-    onUpdate: 'CASCADE'
+    userId: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      unique: true,
+      field: 'user_id',
+      references: {
+        model: 'users',
+        key: 'id',
+      },
+      onDelete: 'CASCADE',
+      onUpdate: 'CASCADE',
+    },
+  },
+  {
+    sequelize,
+    tableName: 'saved_lists',
+    underscored: true,
+    timestamps: true,
+    paranoid: true,
+    indexes: [{ unique: true, fields: ['user_id'] }],
   }
-}, {
-  sequelize,
-  tableName: 'saved_lists',
-  underscored: true,
-  timestamps: true,
-  paranoid: true,
-  indexes: [
-    { unique: true, fields: ['user_id'] }
-  ]
-});
+);

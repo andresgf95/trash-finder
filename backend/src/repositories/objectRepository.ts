@@ -1,7 +1,10 @@
-import { Op, WhereOptions, IncludeOptions, Order, literal, fn, col } from 'sequelize';
-import { Object, User, File, FileMimeType, Location, SavedList, SavedListObject } from '@models';
-import { ObjectType } from '@models/Object';
-import { applyCursorPagination, buildCursorWhereClause, encodeCursor, PaginatedResult } from '@utils/pagination';
+import type { WhereOptions, IncludeOptions } from 'sequelize';
+import { Op, Order, literal, fn, col } from 'sequelize';
+import type { FileMimeType } from '@models';
+import { Object, User, File, Location, SavedList, SavedListObject } from '@models';
+import type { ObjectType } from '@models/Object';
+import type { PaginatedResult } from '@utils/pagination';
+import { applyCursorPagination, buildCursorWhereClause, encodeCursor } from '@utils/pagination';
 import { getSequelize } from '@config/database';
 
 const sequelize = getSequelize();
@@ -22,25 +25,25 @@ const objectInclude: IncludeOptions[] = [
           {
             association: 'profileImage',
             attributes: ['id', 'filename', 'path', 'mimeType', 'originalName'],
-            required: false
-          }
+            required: false,
+          },
         ],
-        required: false
-      }
+        required: false,
+      },
     ],
-    required: true
+    required: true,
   },
   {
     association: 'location',
-    required: false
+    required: false,
   },
   {
     association: 'files',
     required: false,
     separate: true,
     limit: 5,
-    order: [['created_at', 'ASC']]
-  }
+    order: [['created_at', 'ASC']],
+  },
 ];
 
 const objectIncludeForFeed: IncludeOptions[] = [
@@ -55,25 +58,25 @@ const objectIncludeForFeed: IncludeOptions[] = [
           {
             association: 'profileImage',
             attributes: ['id', 'filename', 'path', 'mimeType', 'originalName'],
-            required: false
-          }
+            required: false,
+          },
         ],
-        required: false
-      }
+        required: false,
+      },
     ],
-    required: true
+    required: true,
   },
   {
     association: 'location',
-    required: false
+    required: false,
   },
   {
     association: 'files',
     required: false,
     separate: true,
     limit: 1,
-    order: [['created_at', 'ASC']]
-  }
+    order: [['created_at', 'ASC']],
+  },
 ];
 
 export class ObjectRepository {
@@ -88,11 +91,14 @@ export class ObjectRepository {
     const whereClause = buildCursorWhereClause(
       cursor,
       ['created_at', 'id'],
-      [['created_at', 'DESC'], ['id', 'DESC']]
+      [
+        ['created_at', 'DESC'],
+        ['id', 'DESC'],
+      ]
     );
 
     const where: MutableWhere = {
-      ...whereClause
+      ...whereClause,
     };
 
     // Feed is global - don't filter by userId
@@ -101,9 +107,12 @@ export class ObjectRepository {
     const objects = await Object.findAll({
       where,
       include: [...objectIncludeForFeed], // Create a copy to avoid mutating the shared constant
-      order: [['created_at', 'DESC'], ['id', 'DESC']],
+      order: [
+        ['created_at', 'DESC'],
+        ['id', 'DESC'],
+      ],
       limit: paginationOptions.limit,
-      subQuery: false
+      subQuery: false,
     });
 
     if (userId && objects.length > 0) {
@@ -111,9 +120,11 @@ export class ObjectRepository {
       const savedItems = await SavedListObject.findAll({
         where: {
           objectId: { [Op.in]: objectIds },
-          savedListId: literal(`(SELECT id FROM saved_lists WHERE user_id = ${userId} AND deleted_at IS NULL)`)
+          savedListId: literal(
+            `(SELECT id FROM saved_lists WHERE user_id = ${userId} AND deleted_at IS NULL)`
+          ),
         },
-        attributes: ['objectId']
+        attributes: ['objectId'],
       });
       const savedObjectIds = new Set(savedItems.map(s => s.objectId));
       objects.forEach(obj => {
@@ -125,16 +136,17 @@ export class ObjectRepository {
 
     return {
       data: resultObjects,
-      nextCursor: objects.length > limit
-        ? encodeCursor(
-            {
-              created_at: objects[limit - 1].createdAt,
-              id: objects[limit - 1].id
-            },
-            ['created_at', 'id']
-          )
-        : null,
-      hasMore: objects.length > limit
+      nextCursor:
+        objects.length > limit
+          ? encodeCursor(
+              {
+                created_at: objects[limit - 1].createdAt,
+                id: objects[limit - 1].id,
+              },
+              ['created_at', 'id']
+            )
+          : null,
+      hasMore: objects.length > limit,
     };
   }
 
@@ -142,7 +154,7 @@ export class ObjectRepository {
     const object = await Object.findOne({
       where: { id },
       include: objectInclude,
-      subQuery: false
+      subQuery: false,
     });
 
     if (!object) return null;
@@ -151,8 +163,10 @@ export class ObjectRepository {
       const saved = await SavedListObject.findOne({
         where: {
           objectId: id,
-          savedListId: literal(`(SELECT id FROM saved_lists WHERE user_id = ${userId} AND deleted_at IS NULL)`)
-        }
+          savedListId: literal(
+            `(SELECT id FROM saved_lists WHERE user_id = ${userId} AND deleted_at IS NULL)`
+          ),
+        },
       });
       (object as any).isSaved = !!saved;
     }
@@ -161,10 +175,10 @@ export class ObjectRepository {
   }
 
   async create(data: {
+    type: ObjectType;
     title: string;
     description: string;
     userId: number;
-    type?: ObjectType;
     location: {
       description: string;
       latitude: number;
@@ -178,27 +192,33 @@ export class ObjectRepository {
       path: string;
     }>;
   }): Promise<Object> {
-    return sequelize.transaction(async (transaction) => {
-      const object = await Object.create({
-        title: data.title,
-        description: data.description,
-        userId: data.userId,
-        type: data.type || 'street_find'
-      }, { transaction });
+    return sequelize.transaction(async transaction => {
+      const object = await Object.create(
+        {
+          title: data.title,
+          description: data.description,
+          userId: data.userId,
+          type: data.type,
+        },
+        { transaction }
+      );
 
-      await Location.create({
-        objectId: object.id,
-        description: data.location.description,
-        latitude: data.location.latitude,
-        longitude: data.location.longitude
-      }, { transaction });
+      await Location.create(
+        {
+          objectId: object.id,
+          description: data.location.description,
+          latitude: data.location.latitude,
+          longitude: data.location.longitude,
+        },
+        { transaction }
+      );
 
       if (data.files.length > 0) {
         await File.bulkCreate(
           data.files.map(f => ({
             ...f,
             mimeType: f.mimeType as FileMimeType,
-            objectId: object.id
+            objectId: object.id,
           })),
           { transaction }
         );
@@ -206,26 +226,30 @@ export class ObjectRepository {
 
       const createdObject = await Object.findByPk(object.id, {
         include: objectInclude,
-        transaction
+        transaction,
       });
 
       return createdObject!;
     });
   }
 
-  async update(id: number, userId: number, data: {
-    title?: string;
-    description?: string;
-    location?: {
-      description: string;
-      latitude: number;
-      longitude: number;
-    };
-  }): Promise<Object | null> {
-    return sequelize.transaction(async (transaction) => {
+  async update(
+    id: number,
+    userId: number,
+    data: {
+      title?: string;
+      description?: string;
+      location?: {
+        description: string;
+        latitude: number;
+        longitude: number;
+      };
+    }
+  ): Promise<Object | null> {
+    return sequelize.transaction(async transaction => {
       const object = await Object.findOne({
         where: { id, userId },
-        transaction
+        transaction,
       });
 
       if (!object) return null;
@@ -238,7 +262,7 @@ export class ObjectRepository {
       if (data.location) {
         const location = await Location.findOne({
           where: { objectId: id },
-          transaction
+          transaction,
         });
 
         if (location) {
@@ -247,18 +271,21 @@ export class ObjectRepository {
           location.longitude = data.location.longitude;
           await location.save({ transaction });
         } else {
-          await Location.create({
-            objectId: id,
-            description: data.location.description,
-            latitude: data.location.latitude,
-            longitude: data.location.longitude
-          }, { transaction });
+          await Location.create(
+            {
+              objectId: id,
+              description: data.location.description,
+              latitude: data.location.latitude,
+              longitude: data.location.longitude,
+            },
+            { transaction }
+          );
         }
       }
 
       const updatedObject = await Object.findByPk(id, {
         include: objectInclude,
-        transaction
+        transaction,
       });
 
       return updatedObject;
@@ -267,7 +294,7 @@ export class ObjectRepository {
 
   async delete(id: number, userId: number): Promise<boolean> {
     const object = await Object.findOne({
-      where: { id, userId }
+      where: { id, userId },
     });
 
     if (!object) return false;
@@ -284,8 +311,10 @@ export class ObjectRepository {
     const saved = await SavedListObject.findOne({
       where: {
         objectId,
-        savedListId: literal(`(SELECT id FROM saved_lists WHERE user_id = ${userId} AND deleted_at IS NULL)`)
-      }
+        savedListId: literal(
+          `(SELECT id FROM saved_lists WHERE user_id = ${userId} AND deleted_at IS NULL)`
+        ),
+      },
     });
     return !!saved;
   }
@@ -310,24 +339,24 @@ export class ObjectRepository {
     const whereClause = buildCursorWhereClause(
       cursor,
       ['created_at', 'id'],
-      [['created_at', 'DESC'], ['id', 'DESC']]
+      [
+        ['created_at', 'DESC'],
+        ['id', 'DESC'],
+      ]
     );
 
     const where: MutableWhere = {
-      ...whereClause
+      ...whereClause,
     };
 
     if (query) {
       const pattern = `%${query}%`;
       if (sequelize.getDialect() === 'sqlite') {
-        where[Op.or] = [
-          { title: { [Op.like]: pattern } },
-          { description: { [Op.like]: pattern } }
-        ];
+        where[Op.or] = [{ title: { [Op.like]: pattern } }, { description: { [Op.like]: pattern } }];
       } else {
         where[Op.or] = [
           { title: { [Op.iLike]: `%${query}%` } },
-          { description: { [Op.iLike]: `%${query}%` } }
+          { description: { [Op.iLike]: `%${query}%` } },
         ];
       }
     }
@@ -358,7 +387,7 @@ export class ObjectRepository {
         // For SQLite, use a simple bounding box approximation
         // 1 degree latitude ≈ 111 km, 1 degree longitude ≈ 111 km * cos(lat)
         const latDelta = radKm / 111;
-        const lonDelta = radKm / (111 * Math.cos(lat * Math.PI / 180));
+        const lonDelta = radKm / (111 * Math.cos((lat * Math.PI) / 180));
 
         // Use include with where condition instead of EXISTS subquery
         localInclude.push({
@@ -366,13 +395,13 @@ export class ObjectRepository {
           required: true,
           where: {
             latitude: {
-              [Op.between]: [lat - latDelta, lat + latDelta]
+              [Op.between]: [lat - latDelta, lat + latDelta],
             },
             longitude: {
-              [Op.between]: [lon - lonDelta, lon + lonDelta]
+              [Op.between]: [lon - lonDelta, lon + lonDelta],
             },
-            deletedAt: null
-          }
+            deletedAt: null,
+          },
         });
       } else {
         // PostgreSQL - use proper Haversine formula (bounding box approximation for now)
@@ -381,20 +410,20 @@ export class ObjectRepository {
         const lon = longitude;
 
         const latDelta = radKm / 111;
-        const lonDelta = radKm / (111 * Math.cos(lat * Math.PI / 180));
+        const lonDelta = radKm / (111 * Math.cos((lat * Math.PI) / 180));
 
         localInclude.push({
           association: 'location',
           required: true,
           where: {
             latitude: {
-              [Op.between]: [lat - latDelta, lat + latDelta]
+              [Op.between]: [lat - latDelta, lat + latDelta],
             },
             longitude: {
-              [Op.between]: [lon - lonDelta, lon + lonDelta]
+              [Op.between]: [lon - lonDelta, lon + lonDelta],
             },
-            deletedAt: null
-          }
+            deletedAt: null,
+          },
         });
       }
     }
@@ -402,9 +431,12 @@ export class ObjectRepository {
     const objects = await Object.findAll({
       where,
       include: localInclude, // Use local copy instead of shared constant
-      order: [['created_at', 'DESC'], ['id', 'DESC']],
+      order: [
+        ['created_at', 'DESC'],
+        ['id', 'DESC'],
+      ],
       limit: paginationOptions.limit,
-      subQuery: false
+      subQuery: false,
     });
 
     if (userId && objects.length > 0) {
@@ -412,9 +444,11 @@ export class ObjectRepository {
       const savedItems = await SavedListObject.findAll({
         where: {
           objectId: { [Op.in]: objectIds },
-          savedListId: literal(`(SELECT id FROM saved_lists WHERE user_id = ${userId} AND deleted_at IS NULL)`)
+          savedListId: literal(
+            `(SELECT id FROM saved_lists WHERE user_id = ${userId} AND deleted_at IS NULL)`
+          ),
         },
-        attributes: ['objectId']
+        attributes: ['objectId'],
       });
       const savedObjectIds = new Set(savedItems.map(s => s.objectId));
       objects.forEach(obj => {
@@ -426,16 +460,17 @@ export class ObjectRepository {
 
     return {
       data: resultObjects,
-      nextCursor: objects.length > limit
-        ? encodeCursor(
-            {
-              created_at: objects[limit - 1].createdAt,
-              id: objects[limit - 1].id
-            },
-            ['created_at', 'id']
-          )
-        : null,
-      hasMore: objects.length > limit
+      nextCursor:
+        objects.length > limit
+          ? encodeCursor(
+              {
+                created_at: objects[limit - 1].createdAt,
+                id: objects[limit - 1].id,
+              },
+              ['created_at', 'id']
+            )
+          : null,
+      hasMore: objects.length > limit,
     };
   }
 }

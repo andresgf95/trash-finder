@@ -31,6 +31,6 @@ export function validatePasswordStrength(password: string): { valid: boolean; er
 
   return {
     valid: errors.length === 0,
-    errors
+    errors,
   };
 }

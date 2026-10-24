@@ -1,6 +1,7 @@
-import { Model, DataTypes, Optional } from 'sequelize';
+import type { Optional } from 'sequelize';
+import { Model, DataTypes } from 'sequelize';
 import { sequelize } from '../config/database';
-import { Object } from './Object';
+import type { Object } from './Object';
 
 export type FileMimeType = 'image/jpeg' | 'image/png' | 'image/webp' | 'image/gif';
 
@@ -17,7 +18,10 @@ interface FileAttributes {
   deletedAt?: Date | null;
 }
 
-interface FileCreationAttributes extends Optional<FileAttributes, 'id' | 'objectId' | 'createdAt' | 'updatedAt' | 'deletedAt'> {}
+interface FileCreationAttributes extends Optional<
+  FileAttributes,
+  'id' | 'objectId' | 'createdAt' | 'updatedAt' | 'deletedAt'
+> {}
 
 export class File extends Model<FileAttributes, FileCreationAttributes> implements FileAttributes {
   declare id: number;
@@ -33,76 +37,76 @@ export class File extends Model<FileAttributes, FileCreationAttributes> implemen
 
   declare readonly object?: Object;
   declare readonly userProfiles?: import('./UserProfile').UserProfile[];
-  
+
   // Sequelize association methods
   declare getObject: () => Promise<Object | null>;
   declare setObject: (object: Object | null) => Promise<void>;
   declare createObject: (attributes: any) => Promise<Object>;
 }
 
-File.init({
-  id: {
-    type: DataTypes.INTEGER,
-    autoIncrement: true,
-    primaryKey: true
-  },
-  objectId: {
-    type: DataTypes.INTEGER,
-    allowNull: true,
-    field: 'object_id',
-    references: {
-      model: 'objects',
-      key: 'id'
+File.init(
+  {
+    id: {
+      type: DataTypes.INTEGER,
+      autoIncrement: true,
+      primaryKey: true,
     },
-    onDelete: 'SET NULL',
-    onUpdate: 'CASCADE'
+    objectId: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+      field: 'object_id',
+      references: {
+        model: 'objects',
+        key: 'id',
+      },
+      onDelete: 'SET NULL',
+      onUpdate: 'CASCADE',
+    },
+    filename: {
+      type: DataTypes.STRING,
+      allowNull: false,
+      validate: {
+        notEmpty: true,
+      },
+    },
+    originalName: {
+      type: DataTypes.STRING,
+      allowNull: false,
+      field: 'original_name',
+      validate: {
+        notEmpty: true,
+      },
+    },
+    mimeType: {
+      type: DataTypes.STRING,
+      allowNull: false,
+      field: 'mime_type',
+      validate: {
+        isIn: [['image/jpeg', 'image/png', 'image/webp', 'image/gif']],
+      },
+    },
+    size: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      validate: {
+        min: 1,
+        max: 10485760,
+      },
+    },
+    path: {
+      type: DataTypes.STRING,
+      allowNull: false,
+      validate: {
+        notEmpty: true,
+      },
+    },
   },
-  filename: {
-    type: DataTypes.STRING,
-    allowNull: false,
-    validate: {
-      notEmpty: true
-    }
-  },
-  originalName: {
-    type: DataTypes.STRING,
-    allowNull: false,
-    field: 'original_name',
-    validate: {
-      notEmpty: true
-    }
-  },
-  mimeType: {
-    type: DataTypes.STRING,
-    allowNull: false,
-    field: 'mime_type',
-    validate: {
-      isIn: [['image/jpeg', 'image/png', 'image/webp', 'image/gif']]
-    }
-  },
-  size: {
-    type: DataTypes.INTEGER,
-    allowNull: false,
-    validate: {
-      min: 1,
-      max: 10485760
-    }
-  },
-  path: {
-    type: DataTypes.STRING,
-    allowNull: false,
-    validate: {
-      notEmpty: true
-    }
+  {
+    sequelize,
+    tableName: 'files',
+    underscored: true,
+    timestamps: true,
+    paranoid: true,
+    indexes: [{ fields: ['object_id'] }, { fields: ['mime_type'] }],
   }
-}, {
-  sequelize,
-  tableName: 'files',
-  underscored: true,
-  timestamps: true,
-  paranoid: true,
-  indexes: [
-    { fields: ['object_id'] },
-    { fields: ['mime_type'] }
-  ]
-});
+);

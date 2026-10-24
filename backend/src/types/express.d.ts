@@ -1,6 +1,6 @@
-import { Request } from 'express';
-import { JwtPayload } from '@utils/jwt';
-import { File } from 'multer';
+import type { Request } from 'express';
+import type { JwtPayload } from '@utils/jwt';
+import type { File } from 'multer';
 
 declare global {
   namespace Express {

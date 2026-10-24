@@ -1,11 +1,11 @@
 import { useFeed } from '../api/hooks'
 import { ObjectCard } from '../components/ObjectCard'
 import { FeedFilters } from '../components/FeedFilters'
-import { FiFilter, FiMap } from 'react-icons/fi'
 import { useState } from 'react'
+import type { ObjectFeedItem } from '../types/api'
 
 export function FeedPage() {
-  const { data, isLoading, isError, fetchNextPage, hasNextPage, isFetchingNextPage } = useFeed()
+  const { data, isLoading, isError, fetchNextPage, isFetchingNextPage } = useFeed()
   const [showMap, setShowMap] = useState(false)
 
   if (isLoading) {
@@ -31,9 +31,8 @@ export function FeedPage() {
     )
   }
 
-  const objects = data?.pages.flatMap(page => page.data.objects) || []
+  const objects = data?.pages.flatMap(page => page.objects) || []
   const hasMore = data?.pages[data.pages.length - 1]?.hasMore
-  const isFetching = isFetchingNextPage
 
   return (
     <div className="min-h-screen bg-background">
@@ -98,7 +97,7 @@ function EmptyState() {
   )
 }
 
-function MapView({ objects }: { objects: any[] }) {
+function MapView({ objects: _objects }: { objects: ObjectFeedItem[] }) {
   return (
     <div className="h-full relative">
       <div id="map" className="h-full w-full" />

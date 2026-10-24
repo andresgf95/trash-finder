@@ -74,7 +74,10 @@ describe('Objects API', () => {
     });
   });
 
-  const createTestImage = () => Buffer.from('fake-image-data', 'utf-8');
+  const createTestImage = (type: 'jpeg' | 'png' = 'jpeg') =>
+    type === 'png'
+      ? Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+      : Buffer.from([0xff, 0xd8, 0xff]);
 
   describe('POST /api/v1/objects', () => {
     it('should create an object with images successfully', async () => {
@@ -83,13 +86,14 @@ describe('Objects API', () => {
         .set('Authorization', `Bearer ${accessToken1}`)
         .field('title', 'Mesa de madeira')
         .field('description', 'Mesa antiga para restaurar')
+        .field('type', 'giveaway')
         .field('location', JSON.stringify({
           description: 'Rúa do Franco, Santiago',
           latitude: 42.8792,
           longitude: -8.5448
         }))
         .attach('images', createTestImage(), 'test1.jpg')
-        .attach('images', createTestImage(), 'test2.png')
+        .attach('images', createTestImage('png'), 'test2.png')
         .expect(201);
 
       expect(response.body.success).toBe(true);
@@ -98,6 +102,7 @@ describe('Objects API', () => {
       expect(response.body.data.object).toHaveProperty('id');
       expect(response.body.data.object.title).toBe('Mesa de madeira');
       expect(response.body.data.object.description).toBe('Mesa antiga para restaurar');
+      expect(response.body.data.object.type).toBe('giveaway');
       expect(response.body.data.object).toHaveProperty('location');
       expect(response.body.data.object.location.description).toBe('Rúa do Franco, Santiago');
       expect(response.body.data.object.files).toHaveLength(2);

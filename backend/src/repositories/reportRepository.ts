@@ -1,7 +1,9 @@
-import { Op, WhereOptions, IncludeOptions } from 'sequelize';
+import type { WhereOptions, IncludeOptions } from 'sequelize';
+import { Op } from 'sequelize';
 import { Report, Object, User } from '@models';
 import { BaseRepositoryImpl } from './baseRepository';
-import { PaginatedResult, applyCursorPagination, buildCursorWhereClause, encodeCursor } from '@utils/pagination';
+import type { PaginatedResult } from '@utils/pagination';
+import { applyCursorPagination, buildCursorWhereClause, encodeCursor } from '@utils/pagination';
 
 const reportInclude: IncludeOptions[] = [
   {
@@ -19,30 +21,30 @@ const reportInclude: IncludeOptions[] = [
               {
                 association: 'profileImage',
                 attributes: ['id', 'filename', 'path', 'mimeType', 'originalName'],
-                required: false
-              }
+                required: false,
+              },
             ],
-            required: false
-          }
+            required: false,
+          },
         ],
-        required: true
+        required: true,
       },
       {
         association: 'location',
-        required: false
-      }
-    ]
+        required: false,
+      },
+    ],
   },
   {
     association: 'reporter',
     attributes: ['id', 'userName'],
-    required: true
+    required: true,
   },
   {
     association: 'reviewer',
     attributes: ['id', 'userName'],
-    required: false
-  }
+    required: false,
+  },
 ];
 
 export class ReportRepository extends BaseRepositoryImpl<Report> {
@@ -61,7 +63,7 @@ export class ReportRepository extends BaseRepositoryImpl<Report> {
 
   async findByObjectAndReporter(objectId: number, reporterId: number): Promise<Report | null> {
     return this.model.findOne({
-      where: { objectId, reporterId }
+      where: { objectId, reporterId },
     });
   }
 
@@ -69,54 +71,70 @@ export class ReportRepository extends BaseRepositoryImpl<Report> {
     return this.model.findByPk(id, { include: reportInclude });
   }
 
-  async findByObjectId(objectId: number, options: {
-    cursor?: string;
-    limit: number;
-  }): Promise<PaginatedResult<Report>> {
+  async findByObjectId(
+    objectId: number,
+    options: {
+      cursor?: string;
+      limit: number;
+    }
+  ): Promise<PaginatedResult<Report>> {
     const { cursor, limit } = options;
 
     const paginationOptions = applyCursorPagination({ cursor, limit });
     const whereClause = buildCursorWhereClause(
       cursor,
       ['created_at', 'id'],
-      [['created_at', 'DESC'], ['id', 'DESC']]
+      [
+        ['created_at', 'DESC'],
+        ['id', 'DESC'],
+      ]
     );
 
     const reports = await this.model.findAll({
       where: { objectId, ...whereClause },
       include: reportInclude,
-      order: [['created_at', 'DESC'], ['id', 'DESC']],
+      order: [
+        ['created_at', 'DESC'],
+        ['id', 'DESC'],
+      ],
       limit: paginationOptions.limit,
-      subQuery: false
+      subQuery: false,
     });
 
     return {
       data: reports,
-      nextCursor: reports.length > limit
-        ? encodeCursor(
-            {
-              created_at: reports[limit - 1].createdAt,
-              id: reports[limit - 1].id
-            },
-            ['created_at', 'id']
-          )
-        : null,
-      hasMore: reports.length > limit
+      nextCursor:
+        reports.length > limit
+          ? encodeCursor(
+              {
+                created_at: reports[limit - 1].createdAt,
+                id: reports[limit - 1].id,
+              },
+              ['created_at', 'id']
+            )
+          : null,
+      hasMore: reports.length > limit,
     };
   }
 
-  async findByReporterId(reporterId: number, options: {
-    cursor?: string;
-    limit: number;
-    status?: string;
-  }): Promise<PaginatedResult<Report>> {
+  async findByReporterId(
+    reporterId: number,
+    options: {
+      cursor?: string;
+      limit: number;
+      status?: string;
+    }
+  ): Promise<PaginatedResult<Report>> {
     const { cursor, limit, status } = options;
 
     const paginationOptions = applyCursorPagination({ cursor, limit });
     const whereClause = buildCursorWhereClause(
       cursor,
       ['created_at', 'id'],
-      [['created_at', 'DESC'], ['id', 'DESC']]
+      [
+        ['created_at', 'DESC'],
+        ['id', 'DESC'],
+      ]
     );
 
     const where: WhereOptions = { reporterId, ...whereClause };
@@ -125,31 +143,38 @@ export class ReportRepository extends BaseRepositoryImpl<Report> {
     const reports = await this.model.findAll({
       where,
       include: reportInclude,
-      order: [['created_at', 'DESC'], ['id', 'DESC']],
+      order: [
+        ['created_at', 'DESC'],
+        ['id', 'DESC'],
+      ],
       limit: paginationOptions.limit,
-      subQuery: false
+      subQuery: false,
     });
 
     return {
       data: reports,
-      nextCursor: reports.length > limit
-        ? encodeCursor(
-            {
-              created_at: reports[limit - 1].createdAt,
-              id: reports[limit - 1].id
-            },
-            ['created_at', 'id']
-          )
-        : null,
-      hasMore: reports.length > limit
+      nextCursor:
+        reports.length > limit
+          ? encodeCursor(
+              {
+                created_at: reports[limit - 1].createdAt,
+                id: reports[limit - 1].id,
+              },
+              ['created_at', 'id']
+            )
+          : null,
+      hasMore: reports.length > limit,
     };
   }
 
-  async updateStatus(id: number, data: {
-    status: 'pending' | 'reviewed' | 'resolved' | 'dismissed';
-    reviewedBy: number;
-    reviewedAt: Date;
-  }): Promise<Report | null> {
+  async updateStatus(
+    id: number,
+    data: {
+      status: 'pending' | 'reviewed' | 'resolved' | 'dismissed';
+      reviewedBy: number;
+      reviewedAt: Date;
+    }
+  ): Promise<Report | null> {
     return this.update(id, data);
   }
 
@@ -173,7 +198,7 @@ export class ReportRepository extends BaseRepositoryImpl<Report> {
       this.count({ reporterId: userId, status: 'pending' }),
       this.count({ reporterId: userId, status: 'reviewed' }),
       this.count({ reporterId: userId, status: 'resolved' }),
-      this.count({ reporterId: userId, status: 'dismissed' })
+      this.count({ reporterId: userId, status: 'dismissed' }),
     ]);
 
     return { total, pending, reviewed, resolved, dismissed };

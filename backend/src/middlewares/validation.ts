@@ -1,5 +1,6 @@
-import { Request, Response, NextFunction } from 'express';
-import { AnyZodObject, ZodError } from 'zod';
+import type { Request, Response, NextFunction } from 'express';
+import type { AnyZodObject } from 'zod';
+import { ZodError } from 'zod';
 import { errorResponse } from '@utils/apiResponse';
 import { ERROR_CODES } from '@utils/constants';
 
@@ -9,7 +10,7 @@ export function validate(schema: AnyZodObject) {
       await schema.parseAsync({
         body: req.body,
         query: req.query,
-        params: req.params
+        params: req.params,
       });
       next();
     } catch (error) {
@@ -17,7 +18,7 @@ export function validate(schema: AnyZodObject) {
         const details = error.errors.map(err => ({
           field: err.path.join('.'),
           message: err.message,
-          code: err.code
+          code: err.code,
         }));
 
         errorResponse.badRequest(res, 'VALIDATION_FAILED', undefined, details);
@@ -38,7 +39,7 @@ export function validateBody(schema: AnyZodObject) {
         const details = error.errors.map(err => ({
           field: err.path.join('.'),
           message: err.message,
-          code: err.code
+          code: err.code,
         }));
 
         errorResponse.badRequest(res, 'VALIDATION_FAILED', undefined, details);
@@ -59,7 +60,7 @@ export function validateQuery(schema: AnyZodObject) {
         const details = error.errors.map(err => ({
           field: err.path.join('.'),
           message: err.message,
-          code: err.code
+          code: err.code,
         }));
 
         errorResponse.badRequest(res, 'VALIDATION_FAILED', undefined, details);
@@ -80,7 +81,7 @@ export function validateParams(schema: AnyZodObject) {
         const details = error.errors.map(err => ({
           field: err.path.join('.'),
           message: err.message,
-          code: err.code
+          code: err.code,
         }));
 
         errorResponse.badRequest(res, 'VALIDATION_FAILED', undefined, details);

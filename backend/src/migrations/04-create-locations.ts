@@ -1,4 +1,5 @@
-import { QueryInterface, DataTypes } from 'sequelize';
+import type { QueryInterface } from 'sequelize';
+import { DataTypes } from 'sequelize';
 
 module.exports = {
   async up(queryInterface: QueryInterface): Promise<void> {
@@ -6,7 +7,7 @@ module.exports = {
       id: {
         type: DataTypes.INTEGER,
         autoIncrement: true,
-        primaryKey: true
+        primaryKey: true,
       },
       object_id: {
         type: DataTypes.INTEGER,
@@ -14,37 +15,37 @@ module.exports = {
         unique: true,
         references: {
           model: 'objects',
-          key: 'id'
+          key: 'id',
         },
         onDelete: 'CASCADE',
-        onUpdate: 'CASCADE'
+        onUpdate: 'CASCADE',
       },
       description: {
         type: DataTypes.TEXT,
-        allowNull: false
+        allowNull: false,
       },
       latitude: {
         type: DataTypes.DECIMAL(10, 8),
-        allowNull: false
+        allowNull: false,
       },
       longitude: {
         type: DataTypes.DECIMAL(11, 8),
-        allowNull: false
+        allowNull: false,
       },
       created_at: {
         type: DataTypes.DATE,
         allowNull: false,
-        defaultValue: DataTypes.NOW
+        defaultValue: DataTypes.NOW,
       },
       updated_at: {
         type: DataTypes.DATE,
         allowNull: false,
-        defaultValue: DataTypes.NOW
+        defaultValue: DataTypes.NOW,
       },
       deleted_at: {
         type: DataTypes.DATE,
-        allowNull: true
-      }
+        allowNull: true,
+      },
     });
 
     await queryInterface.addIndex('locations', ['object_id'], { unique: true });
@@ -54,5 +55,5 @@ module.exports = {
 
   async down(queryInterface: QueryInterface): Promise<void> {
     await queryInterface.dropTable('locations');
-  }
+  },
 };

@@ -32,8 +32,6 @@ const config: Config = {
     '^@errors/(.*)$': '<rootDir>/../../src/errors/$1'
   },
   setupFilesAfterEnv: ['../../tests/setup.ts'],
-  testTimeout: 10000,
-  verbose: true
 };
 
 export default config;

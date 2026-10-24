@@ -20,11 +20,14 @@ export class LocationRepository extends BaseRepositoryImpl<Location> {
     return this.model.create(data);
   }
 
-  async updateLocation(objectId: number, data: {
-    description?: string;
-    latitude?: number;
-    longitude?: number;
-  }): Promise<Location | null> {
+  async updateLocation(
+    objectId: number,
+    data: {
+      description?: string;
+      latitude?: number;
+      longitude?: number;
+    }
+  ): Promise<Location | null> {
     const location = await this.findByObjectId(objectId);
     if (!location) return null;
 
@@ -36,11 +39,14 @@ export class LocationRepository extends BaseRepositoryImpl<Location> {
     return location;
   }
 
-  async upsertLocation(objectId: number, data: {
-    description: string;
-    latitude: number;
-    longitude: number;
-  }): Promise<Location> {
+  async upsertLocation(
+    objectId: number,
+    data: {
+      description: string;
+      latitude: number;
+      longitude: number;
+    }
+  ): Promise<Location> {
     const existing = await this.findByObjectId(objectId);
     if (existing) {
       return this.updateLocation(objectId, data) as Promise<Location>;

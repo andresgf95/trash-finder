@@ -1,5 +1,5 @@
-import { Response } from 'express';
-import { AuthenticatedRequest } from '@middlewares/auth';
+import type { Response } from 'express';
+import type { AuthenticatedRequest } from '@middlewares/auth';
 import { asyncHandler } from '@middlewares/errorHandler';
 import { objectService } from '@services/objectService';
 import { successResponse, errorResponse } from '@utils/apiResponse';
@@ -8,7 +8,7 @@ import {
   updateObjectSchema,
   objectIdParamSchema,
   feedQuerySchema,
-  searchObjectsSchema
+  searchObjectsSchema,
 } from '@validations/object';
 
 export const objectController = {
@@ -18,35 +18,43 @@ export const objectController = {
 
     const result = await objectService.getFeed(cursor, Number(limit) || 20, userId);
 
-    successResponse.ok(res, {
-      objects: result.objects,
-      nextCursor: result.nextCursor,
-      hasMore: result.hasMore
-    }, 'OBJECTS_LISTED', {
-      pagination: {
-        nextCursor: result.nextCursor ?? undefined,
-        hasMore: result.hasMore
+    successResponse.ok(
+      res,
+      {
+        objects: result.objects,
+        nextCursor: result.nextCursor,
+        hasMore: result.hasMore,
+      },
+      'OBJECTS_LISTED',
+      {
+        pagination: {
+          nextCursor: result.nextCursor ?? undefined,
+          hasMore: result.hasMore,
+        },
       }
-    });
+    );
   }),
 
   searchFeed: asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
-      const { cursor, limit, q, latitude, longitude, radius, tags } = req.query as {
-        cursor?: string;
-        limit?: string;
-        q?: string;
-        latitude?: string;
-        longitude?: string;
-        radius?: string;
-        tags?: string;
-      };
-      const userId = req.user?.userId;
+    const { cursor, limit, q, latitude, longitude, radius, tags } = req.query as {
+      cursor?: string;
+      limit?: string;
+      q?: string;
+      latitude?: string;
+      longitude?: string;
+      radius?: string;
+      tags?: string;
+    };
+    const userId = req.user?.userId;
 
-      console.error('[SEARCH] Query:', { cursor, limit, q, latitude, longitude, radius, tags, userId });
+    const tagArray = tags
+      ? tags
+          .split(',')
+          .map(t => t.trim())
+          .filter(Boolean)
+      : undefined;
 
-      const tagArray = tags ? tags.split(',').map(t => t.trim()).filter(Boolean) : undefined;
-
-      const result = await objectService.searchFeed({
+    const result = await objectService.searchFeed({
       cursor,
       limit: Number(limit) || 20,
       userId,
@@ -54,19 +62,24 @@ export const objectController = {
       latitude: latitude ? Number(latitude) : undefined,
       longitude: longitude ? Number(longitude) : undefined,
       radius: radius ? Number(radius) : undefined,
-      tags: tagArray
+      tags: tagArray,
     });
 
-    successResponse.ok(res, {
-      objects: result.objects,
-      nextCursor: result.nextCursor,
-      hasMore: result.hasMore
-    }, 'OBJECTS_LISTED', {
-      pagination: {
-        nextCursor: result.nextCursor ?? undefined,
-        hasMore: result.hasMore
+    successResponse.ok(
+      res,
+      {
+        objects: result.objects,
+        nextCursor: result.nextCursor,
+        hasMore: result.hasMore,
+      },
+      'OBJECTS_LISTED',
+      {
+        pagination: {
+          nextCursor: result.nextCursor ?? undefined,
+          hasMore: result.hasMore,
+        },
       }
-    });
+    );
   }),
 
   getById: asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
@@ -79,7 +92,7 @@ export const objectController = {
   }),
 
   create: asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
-    const { title, description, location } = req.body;
+    const { type, title, description, location } = req.body;
     const files = req.files as Express.Multer.File[];
     const userId = req.user!.userId;
 
@@ -89,11 +102,12 @@ export const objectController = {
     }
 
     const object = await objectService.create({
+      type,
       title,
       description,
       userId,
       location: typeof location === 'string' ? JSON.parse(location) : location,
-      files
+      files,
     });
 
     successResponse.created(res, { object }, 'OBJECT_CREATED');
@@ -107,7 +121,11 @@ export const objectController = {
     const object = await objectService.update(Number(id), userId, {
       title,
       description,
-      location: location ? (typeof location === 'string' ? JSON.parse(location) : location) : undefined
+      location: location
+        ? typeof location === 'string'
+          ? JSON.parse(location)
+          : location
+        : undefined,
     });
 
     successResponse.ok(res, { object }, 'OBJECT_UPDATED');
@@ -120,5 +138,5 @@ export const objectController = {
     await objectService.delete(Number(id), userId);
 
     successResponse.noContent(res, 'OBJECT_DELETED');
-  })
+  }),
 };

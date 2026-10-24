@@ -1,4 +1,5 @@
-import { Op, WhereOptions, OrderItem } from 'sequelize';
+import type { WhereOptions, OrderItem } from 'sequelize';
+import { Op } from 'sequelize';
 import { PAGINATION } from './constants';
 
 export interface CursorPaginationOptions {
@@ -15,7 +16,10 @@ export interface PaginatedResult<T> {
   total?: number;
 }
 
-export function parseCursor(cursor: string | undefined, fields: readonly string[] = PAGINATION.DEFAULT_CURSOR_FIELDS): Record<string, unknown> | null {
+export function parseCursor(
+  cursor: string | undefined,
+  fields: readonly string[] = PAGINATION.DEFAULT_CURSOR_FIELDS
+): Record<string, unknown> | null {
   if (!cursor) return null;
 
   try {
@@ -31,9 +35,9 @@ export function parseCursor(cursor: string | undefined, fields: readonly string[
       let value: unknown = values[index];
 
       if (field === 'id' || field.endsWith('_id')) {
-        value = parseInt(values[index] as string, 10);
+        value = parseInt(values[index], 10);
       } else if (field.includes('at') || field === 'created_at' || field === 'updated_at') {
-        value = new Date(values[index] as string);
+        value = new Date(values[index]);
       }
 
       result[field] = value;
@@ -45,7 +49,10 @@ export function parseCursor(cursor: string | undefined, fields: readonly string[
   }
 }
 
-export function encodeCursor(values: Record<string, unknown>, fields: readonly string[] = PAGINATION.DEFAULT_CURSOR_FIELDS): string {
+export function encodeCursor(
+  values: Record<string, unknown>,
+  fields: readonly string[] = PAGINATION.DEFAULT_CURSOR_FIELDS
+): string {
   const orderedValues = fields.map(field => {
     const value = values[field];
     if (value instanceof Date) {
@@ -68,7 +75,10 @@ function orderDirection(order: OrderItem[], index: number): string {
 export function buildCursorWhereClause(
   cursor: string | undefined,
   fields: readonly string[] = PAGINATION.DEFAULT_CURSOR_FIELDS,
-  order: OrderItem[] = [['created_at', 'DESC'], ['id', 'DESC']]
+  order: OrderItem[] = [
+    ['created_at', 'DESC'],
+    ['id', 'DESC'],
+  ]
 ): WhereOptions | null {
   const parsedCursor = parseCursor(cursor, fields);
 
@@ -101,17 +111,11 @@ export function buildCursorWhereClause(
 
       if (direction === 'DESC') {
         conditions.push({
-          [Op.and]: [
-            ...prevConditions,
-            { [field]: { [Op.lt]: cursorValue } }
-          ]
+          [Op.and]: [...prevConditions, { [field]: { [Op.lt]: cursorValue } }],
         });
       } else {
         conditions.push({
-          [Op.and]: [
-            ...prevConditions,
-            { [field]: { [Op.gt]: cursorValue } }
-          ]
+          [Op.and]: [...prevConditions, { [field]: { [Op.gt]: cursorValue } }],
         });
       }
     }
@@ -120,9 +124,7 @@ export function buildCursorWhereClause(
   return { [Op.or]: conditions };
 }
 
-export function applyCursorPagination<T>(
-  options: CursorPaginationOptions = {}
-): {
+export function applyCursorPagination<T>(options: CursorPaginationOptions = {}): {
   limit: number;
   where: WhereOptions | null;
   order: OrderItem[];
@@ -130,8 +132,11 @@ export function applyCursorPagination<T>(
   const {
     limit = PAGINATION.DEFAULT_LIMIT,
     cursor,
-    order = [['created_at', 'DESC'], ['id', 'DESC']],
-    cursorFields = PAGINATION.DEFAULT_CURSOR_FIELDS
+    order = [
+      ['created_at', 'DESC'],
+      ['id', 'DESC'],
+    ],
+    cursorFields = PAGINATION.DEFAULT_CURSOR_FIELDS,
   } = options;
 
   const clampedLimit = Math.min(Math.max(1, limit), PAGINATION.MAX_LIMIT);
@@ -140,7 +145,7 @@ export function applyCursorPagination<T>(
   return {
     limit: clampedLimit + 1,
     where,
-    order
+    order,
   };
 }
 
@@ -148,7 +153,8 @@ export function getPaginatedResult<T>(
   data: T[],
   options: CursorPaginationOptions = {}
 ): PaginatedResult<T> {
-  const { limit = PAGINATION.DEFAULT_LIMIT, cursorFields = PAGINATION.DEFAULT_CURSOR_FIELDS } = options;
+  const { limit = PAGINATION.DEFAULT_LIMIT, cursorFields = PAGINATION.DEFAULT_CURSOR_FIELDS } =
+    options;
   const clampedLimit = Math.min(Math.max(1, limit), PAGINATION.MAX_LIMIT);
 
   const hasMore = data.length > clampedLimit;
@@ -171,6 +177,6 @@ export function getPaginatedResult<T>(
   return {
     data: results,
     nextCursor,
-    hasMore
+    hasMore,
   };
 }

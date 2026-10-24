@@ -1,4 +1,5 @@
-import { Report, Object, User } from '@models';
+import type { Report } from '@models';
+import { Object, User } from '@models';
 import { reportRepository } from '@repositories/reportRepository';
 import { objectRepository } from '@repositories/objectRepository';
 import { NotFoundError, ConflictError, ValidationError } from '@middlewares/errorHandler';
@@ -29,7 +30,12 @@ export interface ReportData {
 }
 
 export class ReportService {
-  async createReport(reporterId: number, objectId: number, reason: string, details?: string): Promise<ReportData> {
+  async createReport(
+    reporterId: number,
+    objectId: number,
+    reason: string,
+    details?: string
+  ): Promise<ReportData> {
     const object = await objectRepository.findById(objectId);
 
     if (!object) {
@@ -50,7 +56,7 @@ export class ReportService {
       objectId,
       reporterId,
       reason,
-      details: details || null
+      details: details || null,
     });
 
     await objectRepository.incrementKarma(object.userId, KARMA_RULES.OBJECT_REPORTED);
@@ -66,13 +72,16 @@ export class ReportService {
     return reportRepository.findByReporterId(userId, { cursor, limit });
   }
 
-  async updateReportStatus(id: number, data: {
-    status: 'pending' | 'reviewed' | 'resolved' | 'dismissed';
-    reviewedBy: number;
-  }): Promise<ReportData> {
+  async updateReportStatus(
+    id: number,
+    data: {
+      status: 'pending' | 'reviewed' | 'resolved' | 'dismissed';
+      reviewedBy: number;
+    }
+  ): Promise<ReportData> {
     const report = await reportRepository.updateStatus(id, {
       ...data,
-      reviewedAt: new Date()
+      reviewedAt: new Date(),
     });
 
     if (!report) {
@@ -93,18 +102,26 @@ export class ReportService {
       reviewedBy: report.reviewedBy,
       reviewedAt: report.reviewedAt,
       createdAt: report.createdAt,
-      object: object || (report.object ? {
-        id: report.object.id,
-        title: report.object.title,
-        author: report.object.author ? {
-          id: report.object.author.id,
-          userName: report.object.author.userName
-        } : null
-      } : null),
-      reporter: report.reporter ? {
-        id: report.reporter.id,
-        userName: report.reporter.userName
-      } : null
+      object:
+        object ||
+        (report.object
+          ? {
+              id: report.object.id,
+              title: report.object.title,
+              author: report.object.author
+                ? {
+                    id: report.object.author.id,
+                    userName: report.object.author.userName,
+                  }
+                : null,
+            }
+          : null),
+      reporter: report.reporter
+        ? {
+            id: report.reporter.id,
+            userName: report.reporter.userName,
+          }
+        : null,
     };
   }
 }

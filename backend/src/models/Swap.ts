@@ -1,7 +1,8 @@
-import { Model, DataTypes, Optional } from 'sequelize';
+import type { Optional } from 'sequelize';
+import { Model, DataTypes } from 'sequelize';
 import { sequelize } from '../config/database';
-import { User } from './User';
-import { Object } from './Object';
+import type { User } from './User';
+import type { Object } from './Object';
 
 export interface SwapOfferedItem {
   objectId: number;
@@ -26,13 +27,30 @@ export interface SwapAttributes {
   status: 'pending' | 'accepted' | 'rejected' | 'completed' | 'cancelled';
   proposedAt: Date;
   acceptedAt: Date | null;
+  proposerConfirmedAt: Date | null;
+  receiverConfirmedAt: Date | null;
   completedAt: Date | null;
   chatThreadId: string | null;
   createdAt?: Date;
   updatedAt?: Date;
 }
 
-interface SwapCreationAttributes extends Optional<SwapAttributes, 'id' | 'receiverId' | 'wantedObjectId' | 'wantedDescription' | 'wantedTags' | 'status' | 'acceptedAt' | 'completedAt' | 'chatThreadId' | 'createdAt' | 'updatedAt'> {}
+interface SwapCreationAttributes extends Optional<
+  SwapAttributes,
+  | 'id'
+  | 'receiverId'
+  | 'wantedObjectId'
+  | 'wantedDescription'
+  | 'wantedTags'
+  | 'status'
+  | 'acceptedAt'
+  | 'proposerConfirmedAt'
+  | 'receiverConfirmedAt'
+  | 'completedAt'
+  | 'chatThreadId'
+  | 'createdAt'
+  | 'updatedAt'
+> {}
 
 export class Swap extends Model<SwapAttributes, SwapCreationAttributes> implements SwapAttributes {
   declare id: number;
@@ -45,6 +63,8 @@ export class Swap extends Model<SwapAttributes, SwapCreationAttributes> implemen
   declare status: 'pending' | 'accepted' | 'rejected' | 'completed' | 'cancelled';
   declare proposedAt: Date;
   declare acceptedAt: Date | null;
+  declare proposerConfirmedAt: Date | null;
+  declare receiverConfirmedAt: Date | null;
   declare completedAt: Date | null;
   declare chatThreadId: string | null;
   declare readonly createdAt: Date;
@@ -56,107 +76,120 @@ export class Swap extends Model<SwapAttributes, SwapCreationAttributes> implemen
   declare readonly wantedObject?: Object;
 }
 
-Swap.init({
-  id: {
-    type: DataTypes.INTEGER,
-    autoIncrement: true,
-    primaryKey: true
-  },
-  proposerId: {
-    type: DataTypes.INTEGER,
-    allowNull: false,
-    field: 'proposer_id',
-    references: {
-      model: 'users',
-      key: 'id'
+Swap.init(
+  {
+    id: {
+      type: DataTypes.INTEGER,
+      autoIncrement: true,
+      primaryKey: true,
     },
-    onDelete: 'CASCADE',
-    onUpdate: 'CASCADE'
-  },
-  receiverId: {
-    type: DataTypes.INTEGER,
-    allowNull: true,
-    field: 'receiver_id',
-    references: {
-      model: 'users',
-      key: 'id'
+    proposerId: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      field: 'proposer_id',
+      references: {
+        model: 'users',
+        key: 'id',
+      },
+      onDelete: 'CASCADE',
+      onUpdate: 'CASCADE',
     },
-    onDelete: 'SET NULL',
-    onUpdate: 'CASCADE'
-  },
-  offeredObjectId: {
-    type: DataTypes.INTEGER,
-    allowNull: false,
-    field: 'offered_object_id',
-    references: {
-      model: 'objects',
-      key: 'id'
+    receiverId: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+      field: 'receiver_id',
+      references: {
+        model: 'users',
+        key: 'id',
+      },
+      onDelete: 'SET NULL',
+      onUpdate: 'CASCADE',
     },
-    onDelete: 'CASCADE',
-    onUpdate: 'CASCADE'
-  },
-  wantedObjectId: {
-    type: DataTypes.INTEGER,
-    allowNull: true,
-    field: 'wanted_object_id',
-    references: {
-      model: 'objects',
-      key: 'id'
+    offeredObjectId: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      field: 'offered_object_id',
+      references: {
+        model: 'objects',
+        key: 'id',
+      },
+      onDelete: 'CASCADE',
+      onUpdate: 'CASCADE',
     },
-    onDelete: 'SET NULL',
-    onUpdate: 'CASCADE'
+    wantedObjectId: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+      field: 'wanted_object_id',
+      references: {
+        model: 'objects',
+        key: 'id',
+      },
+      onDelete: 'SET NULL',
+      onUpdate: 'CASCADE',
+    },
+    wantedDescription: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+      field: 'wanted_description',
+    },
+    wantedTags: {
+      type: DataTypes.JSONB,
+      allowNull: true,
+      field: 'wanted_tags',
+    },
+    status: {
+      type: DataTypes.ENUM('pending', 'accepted', 'rejected', 'completed', 'cancelled'),
+      defaultValue: 'pending',
+      allowNull: false,
+    },
+    proposedAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+      defaultValue: DataTypes.NOW,
+      field: 'proposed_at',
+    },
+    acceptedAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      field: 'accepted_at',
+    },
+    proposerConfirmedAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      field: 'proposer_confirmed_at',
+    },
+    receiverConfirmedAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      field: 'receiver_confirmed_at',
+    },
+    completedAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      field: 'completed_at',
+    },
+    chatThreadId: {
+      type: DataTypes.UUID,
+      allowNull: true,
+      field: 'chat_thread_id',
+    },
   },
-  wantedDescription: {
-    type: DataTypes.TEXT,
-    allowNull: true,
-    field: 'wanted_description'
-  },
-  wantedTags: {
-    type: DataTypes.JSONB,
-    allowNull: true,
-    field: 'wanted_tags'
-  },
-  status: {
-    type: DataTypes.ENUM('pending', 'accepted', 'rejected', 'completed', 'cancelled'),
-    defaultValue: 'pending',
-    allowNull: false
-  },
-  proposedAt: {
-    type: DataTypes.DATE,
-    allowNull: false,
-    defaultValue: DataTypes.NOW,
-    field: 'proposed_at'
-  },
-  acceptedAt: {
-    type: DataTypes.DATE,
-    allowNull: true,
-    field: 'accepted_at'
-  },
-  completedAt: {
-    type: DataTypes.DATE,
-    allowNull: true,
-    field: 'completed_at'
-  },
-  chatThreadId: {
-    type: DataTypes.UUID,
-    allowNull: true,
-    field: 'chat_thread_id'
+  {
+    sequelize,
+    modelName: 'Swap',
+    tableName: 'swaps',
+    underscored: true,
+    timestamps: true,
+    paranoid: false,
+    indexes: [
+      { fields: ['proposer_id'] },
+      { fields: ['receiver_id'] },
+      { fields: ['offered_object_id'] },
+      { fields: ['wanted_object_id'] },
+      { fields: ['status'] },
+      { fields: ['proposed_at'] },
+    ],
   }
-}, {
-  sequelize,
-  modelName: 'Swap',
-  tableName: 'swaps',
-  underscored: true,
-  timestamps: true,
-  paranoid: false,
-  indexes: [
-    { fields: ['proposer_id'] },
-    { fields: ['receiver_id'] },
-    { fields: ['offered_object_id'] },
-    { fields: ['wanted_object_id'] },
-    { fields: ['status'] },
-    { fields: ['proposed_at'] }
-  ]
-});
+);
 
 export { Swap as SwapModel };

@@ -1,7 +1,8 @@
 import crypto from 'crypto';
 import { User, RefreshToken } from '@models';
 import { userRepository } from '@repositories/userRepository';
-import { signAccessToken, signRefreshToken, verifyRefreshToken, RefreshTokenPayload } from '@utils/jwt';
+import type { RefreshTokenPayload } from '@utils/jwt';
+import { signAccessToken, signRefreshToken, verifyRefreshToken } from '@utils/jwt';
 import { hashPassword, comparePassword } from '@utils/password';
 import { getEnv } from '@config/env';
 import { AuthenticationError, ConflictError, NotFoundError } from '@middlewares/errorHandler';
@@ -59,7 +60,7 @@ export async function register(data: {
   const result = await userRepository.createUser({
     userName: data.userName,
     email: data.email,
-    passwordHash
+    passwordHash,
   });
 
   const accessToken = signAccessToken({ userId: result.id, username: result.userName });
@@ -70,7 +71,7 @@ export async function register(data: {
     tokenHash: hashToken(refreshToken),
     userAgent: data.userAgent || null,
     ipAddress: data.ipAddress || null,
-    expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+    expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
   });
 
   return {
@@ -78,9 +79,9 @@ export async function register(data: {
       id: result.id,
       userName: result.userName,
       email: result.email,
-      karma: result.karma
+      karma: result.karma,
     },
-    tokens: { accessToken, refreshToken }
+    tokens: { accessToken, refreshToken },
   };
 }
 
@@ -110,7 +111,7 @@ export async function login(data: {
     tokenHash: hashToken(refreshToken),
     userAgent: data.userAgent || null,
     ipAddress: data.ipAddress || null,
-    expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+    expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
   });
 
   return {
@@ -118,9 +119,9 @@ export async function login(data: {
       id: user.id,
       userName: user.userName,
       email: user.email,
-      karma: user.karma
+      karma: user.karma,
     },
-    tokens: { accessToken, refreshToken }
+    tokens: { accessToken, refreshToken },
   };
 }
 
@@ -171,12 +172,12 @@ export async function refreshTokens(data: {
     tokenHash: hashToken(newRefreshToken),
     userAgent: data.userAgent || null,
     ipAddress: data.ipAddress || null,
-    expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+    expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
   });
 
   return {
     accessToken: newAccessToken,
-    refreshToken: newRefreshToken
+    refreshToken: newRefreshToken,
   };
 }
 
@@ -223,5 +224,5 @@ export const authService = {
   logout,
   revokeAllUserTokens,
   getUserById,
-  cleanupExpiredTokens
+  cleanupExpiredTokens,
 };

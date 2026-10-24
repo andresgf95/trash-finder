@@ -1,104 +1,107 @@
-import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios'
+import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios'
+import type { AuthTokens } from '../types/api'
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api/v1'
+const TOKEN_STORAGE_KEY = 'auth_tokens'
+const USER_STORAGE_KEY = 'user'
+
+type RetriableRequest = InternalAxiosRequestConfig & { _retry?: boolean }
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
-  headers: {
-    'Content-Type': 'application/json',
-  },
+  headers: { 'Content-Type': 'application/json' },
   timeout: 30000,
 })
 
-// Request interceptor to add auth token
+function readTokens(): AuthTokens | null {
+  const stored = localStorage.getItem(TOKEN_STORAGE_KEY)
+  if (!stored) return null
+
+  try {
+    const parsed = JSON.parse(stored) as Partial<AuthTokens>
+    if (typeof parsed.accessToken !== 'string' || typeof parsed.refreshToken !== 'string') {
+      throw new Error('Invalid token payload')
+    }
+    return parsed as AuthTokens
+  } catch {
+    clearStoredSession()
+    return null
+  }
+}
+
+function storeTokens(tokens: AuthTokens) {
+  localStorage.setItem(TOKEN_STORAGE_KEY, JSON.stringify(tokens))
+}
+
+function clearStoredSession() {
+  localStorage.removeItem(TOKEN_STORAGE_KEY)
+  localStorage.removeItem(USER_STORAGE_KEY)
+  delete apiClient.defaults.headers.common.Authorization
+}
+
 apiClient.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
-    const tokens = localStorage.getItem('auth_tokens')
+    const tokens = readTokens()
     if (tokens) {
-      try {
-        const parsed = JSON.parse(tokens)
-        if (parsed.accessToken) {
-          config.headers.Authorization = `Bearer ${parsed.accessToken}`
-        }
-      } catch {
-        // Invalid tokens, remove them
-        localStorage.removeItem('auth_tokens')
-        localStorage.removeItem('user')
-      }
+      config.headers.Authorization = `Bearer ${tokens.accessToken}`
     }
     return config
   },
-  (error) => Promise.reject(error)
+  (error) => Promise.reject(error),
 )
 
-// Response interceptor for token refresh
-let isRefreshing = false
-let failedQueue: Array<{
-  resolve: (value: unknown) => void
-  reject: (reason: Error) => void
-}> = []
+let refreshPromise: Promise<AuthTokens> | null = null
 
-const processQueue = (error: Error | null, token: string | null = null) => {
-  failedQueue.forEach(({ resolve, reject }) => {
-    if (error) {
-      reject(error)
-    } else {
-      resolve(token)
-    }
-  })
-  failedQueue = []
+function refreshStoredTokens(): Promise<AuthTokens> {
+  if (!refreshPromise) {
+    const tokens = readTokens()
+    if (!tokens) return Promise.reject(new Error('No refresh token available'))
+
+    refreshPromise = axios
+      .post<{ data: { tokens: AuthTokens } }>(`${API_BASE_URL}/auth/refresh`, {
+        refreshToken: tokens.refreshToken,
+      })
+      .then(({ data }) => {
+        const newTokens = data.data.tokens
+        storeTokens(newTokens)
+        apiClient.defaults.headers.common.Authorization = `Bearer ${newTokens.accessToken}`
+        return newTokens
+      })
+      .finally(() => {
+        refreshPromise = null
+      })
+  }
+
+  return refreshPromise
 }
 
 apiClient.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
-    const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean }
+    const originalRequest = error.config as RetriableRequest | undefined
+    const requestUrl = originalRequest?.url || ''
+    const isAuthRequest = requestUrl.includes('/auth/login')
+      || requestUrl.includes('/auth/register')
+      || requestUrl.includes('/auth/refresh')
 
-    if (error.response?.status === 401 && !originalRequest._retry) {
-      if (isRefreshing) {
-        return new Promise((resolve, reject) => {
-          failedQueue.push({ resolve, reject })
-        })
-          .then((token) => {
-            originalRequest.headers.Authorization = `Bearer ${token}`
-            return apiClient(originalRequest)
-          })
-          .catch((err) => Promise.reject(err))
-      }
-
-      originalRequest._retry = true
-      isRefreshing = true
-
-      try {
-        const tokens = localStorage.getItem('auth_tokens')
-        if (!tokens) throw new Error('No tokens available')
-
-        const parsedTokens = JSON.parse(tokens)
-        const response = await axios.post(`${API_BASE_URL}/auth/refresh`, {
-          refreshToken: parsedTokens.refreshToken,
-        })
-
-        const newTokens = response.data.data.tokens
-        localStorage.setItem('auth_tokens', JSON.stringify(newTokens))
-
-        apiClient.defaults.headers.common.Authorization = `Bearer ${newTokens.accessToken}`
-        processQueue(null, newTokens.accessToken)
-
-        originalRequest.headers.Authorization = `Bearer ${newTokens.accessToken}`
-        return apiClient(originalRequest)
-      } catch (error) {
-        processQueue(error as Error, null)
-        localStorage.removeItem('auth_tokens')
-        localStorage.removeItem('user')
-        window.location.href = '/login'
-        return Promise.reject(error)
-      } finally {
-        isRefreshing = false
-      }
+    if (error.response?.status !== 401 || !originalRequest || originalRequest._retry || isAuthRequest) {
+      return Promise.reject(error)
     }
 
-    return Promise.reject(error)
-  }
+    originalRequest._retry = true
+
+    try {
+      const tokens = await refreshStoredTokens()
+      originalRequest.headers.Authorization = `Bearer ${tokens.accessToken}`
+      return apiClient(originalRequest)
+    } catch (refreshError) {
+      clearStoredSession()
+      if (window.location.pathname !== '/login') {
+        window.location.assign('/login')
+      }
+      return Promise.reject(refreshError)
+    }
+  },
 )
 
 export default apiClient

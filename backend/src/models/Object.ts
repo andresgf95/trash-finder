@@ -1,12 +1,15 @@
-import { Model, DataTypes, Optional } from 'sequelize';
+import type { Optional } from 'sequelize';
+import { Model, DataTypes } from 'sequelize';
 import { sequelize } from '../config/database';
-import { User } from './User';
+import type { User } from './User';
 
 export type ObjectType = 'street_find' | 'giveaway' | 'swap' | 'business_excess';
+export type ObjectAvailability = 'available' | 'reserved' | 'transferred';
 
 export interface BaseObjectAttributes {
   id: number;
   type: ObjectType;
+  availability: ObjectAvailability;
   title: string;
   description: string;
   userId: number;
@@ -61,13 +64,29 @@ export interface BusinessExcessAttributes extends BaseObjectAttributes {
   expiryDate: Date | null;
 }
 
-export type ObjectAttributes = StreetFindAttributes | GiveawayAttributes | SwapAttributes | BusinessExcessAttributes;
+export type ObjectAttributes =
+  StreetFindAttributes | GiveawayAttributes | SwapAttributes | BusinessExcessAttributes;
 
-interface ObjectCreationAttributes extends Optional<ObjectAttributes, 'id' | 'createdAt' | 'updatedAt' | 'deletedAt' | 'estimatedWeightKg' | 'estimatedCo2eKg' | 'impactCalculatedAt' | 'type'> {}
+interface ObjectCreationAttributes extends Optional<
+  ObjectAttributes,
+  | 'id'
+  | 'createdAt'
+  | 'updatedAt'
+  | 'deletedAt'
+  | 'availability'
+  | 'estimatedWeightKg'
+  | 'estimatedCo2eKg'
+  | 'impactCalculatedAt'
+  | 'type'
+> {}
 
-export class ObjectModel extends Model<ObjectAttributes, ObjectCreationAttributes> implements BaseObjectAttributes {
+export class ObjectModel
+  extends Model<ObjectAttributes, ObjectCreationAttributes>
+  implements BaseObjectAttributes
+{
   declare id: number;
   declare type: ObjectType;
+  declare availability: ObjectAvailability;
   declare title: string;
   declare description: string;
   declare userId: number;
@@ -99,108 +118,119 @@ export class ObjectModel extends Model<ObjectAttributes, ObjectCreationAttribute
   declare expiryDate: Date | null;
 }
 
-ObjectModel.init({
-  id: {
-    type: DataTypes.INTEGER,
-    autoIncrement: true,
-    primaryKey: true
-  },
-  type: {
-    type: DataTypes.ENUM('street_find', 'giveaway', 'swap', 'business_excess'),
-    allowNull: false,
-    defaultValue: 'street_find',
-    validate: {
-      isIn: [['street_find', 'giveaway', 'swap', 'business_excess']]
-    }
-  },
-  title: {
-    type: DataTypes.STRING,
-    allowNull: false,
-    validate: {
-      len: [1, 100],
-      notEmpty: true
-    }
-  },
-  description: {
-    type: DataTypes.TEXT,
-    allowNull: false,
-    validate: {
-      notEmpty: true
-    }
-  },
-  userId: {
-    type: DataTypes.INTEGER,
-    allowNull: false,
-    field: 'user_id',
-    references: {
-      model: 'users',
-      key: 'id'
+ObjectModel.init(
+  {
+    id: {
+      type: DataTypes.INTEGER,
+      autoIncrement: true,
+      primaryKey: true,
     },
-    onDelete: 'CASCADE',
-    onUpdate: 'CASCADE'
-  },
-  swapWantedDescription: {
-    type: DataTypes.TEXT,
-    allowNull: true,
-    field: 'swap_wanted_description'
-  },
-  swapWantedTags: {
-    type: DataTypes.JSONB,
-    allowNull: true,
-    field: 'swap_wanted_tags'
-  },
-  pickupAddress: {
-    type: DataTypes.TEXT,
-    allowNull: true,
-    field: 'pickup_address'
-  },
-  pickupInstructions: {
-    type: DataTypes.TEXT,
-    allowNull: true,
-    field: 'pickup_instructions'
-  },
-  companyId: {
-    type: DataTypes.INTEGER,
-    allowNull: true,
-    field: 'company_id',
-    references: {
-      model: 'companies',
-      key: 'id'
+    type: {
+      type: DataTypes.ENUM('street_find', 'giveaway', 'swap', 'business_excess'),
+      allowNull: false,
+      defaultValue: 'street_find',
+      validate: {
+        isIn: [['street_find', 'giveaway', 'swap', 'business_excess']],
+      },
     },
-    onDelete: 'SET NULL',
-    onUpdate: 'CASCADE'
+    availability: {
+      type: DataTypes.ENUM('available', 'reserved', 'transferred'),
+      allowNull: false,
+      defaultValue: 'available',
+      validate: {
+        isIn: [['available', 'reserved', 'transferred']],
+      },
+    },
+    title: {
+      type: DataTypes.STRING,
+      allowNull: false,
+      validate: {
+        len: [1, 100],
+        notEmpty: true,
+      },
+    },
+    description: {
+      type: DataTypes.TEXT,
+      allowNull: false,
+      validate: {
+        notEmpty: true,
+      },
+    },
+    userId: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      field: 'user_id',
+      references: {
+        model: 'users',
+        key: 'id',
+      },
+      onDelete: 'CASCADE',
+      onUpdate: 'CASCADE',
+    },
+    swapWantedDescription: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+      field: 'swap_wanted_description',
+    },
+    swapWantedTags: {
+      type: DataTypes.JSONB,
+      allowNull: true,
+      field: 'swap_wanted_tags',
+    },
+    pickupAddress: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+      field: 'pickup_address',
+    },
+    pickupInstructions: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+      field: 'pickup_instructions',
+    },
+    companyId: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+      field: 'company_id',
+      references: {
+        model: 'companies',
+        key: 'id',
+      },
+      onDelete: 'SET NULL',
+      onUpdate: 'CASCADE',
+    },
+    estimatedWeightKg: {
+      type: DataTypes.DECIMAL(6, 2),
+      allowNull: true,
+      field: 'estimated_weight_kg',
+    },
+    estimatedCo2eKg: {
+      type: DataTypes.DECIMAL(8, 2),
+      allowNull: true,
+      field: 'estimated_co2e_kg',
+    },
+    impactCalculatedAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      field: 'impact_calculated_at',
+    },
   },
-  estimatedWeightKg: {
-    type: DataTypes.DECIMAL(6, 2),
-    allowNull: true,
-    field: 'estimated_weight_kg'
-  },
-  estimatedCo2eKg: {
-    type: DataTypes.DECIMAL(8, 2),
-    allowNull: true,
-    field: 'estimated_co2e_kg'
-  },
-  impactCalculatedAt: {
-    type: DataTypes.DATE,
-    allowNull: true,
-    field: 'impact_calculated_at'
+  {
+    sequelize,
+    modelName: 'ObjectModel',
+    tableName: 'objects',
+    underscored: true,
+    timestamps: true,
+    paranoid: true,
+    indexes: [
+      { fields: ['user_id'] },
+      { fields: ['created_at'] },
+      { fields: ['deleted_at'] },
+      { fields: ['type'] },
+      { fields: ['type', 'created_at'] },
+      { fields: ['company_id'] },
+    ],
   }
-}, {
-  sequelize,
-  modelName: 'ObjectModel',
-  tableName: 'objects',
-  underscored: true,
-  timestamps: true,
-  paranoid: true,
-  indexes: [
-    { fields: ['user_id'] },
-    { fields: ['created_at'] },
-    { fields: ['deleted_at'] },
-    { fields: ['type'] },
-    { fields: ['type', 'created_at'] },
-    { fields: ['company_id'] }
-  ]
-});
+);
 
 // Type guards
 export function isStreetFind(obj: any): obj is StreetFindAttributes {

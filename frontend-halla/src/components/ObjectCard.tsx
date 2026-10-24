@@ -1,11 +1,12 @@
 import { NavLink } from 'react-router-dom'
-import { FiHeart, FiMapPin, FiTag, FiUser, FiClock, FiExternalLink } from 'react-icons/fi'
+import { FiMapPin, FiUser, FiClock, FiBriefcase } from 'react-icons/fi'
 import { formatDistanceToNow } from 'date-fns'
 import { es } from 'date-fns/locale'
-import { FiMapPin as FiMapPinIcon, FiGift, FiRotateCcw, FiBuilding2 } from 'react-icons/fi'
+import { FiMapPin as FiMapPinIcon, FiGift, FiRotateCcw } from 'react-icons/fi'
+import type { ObjectFeedItem } from '../types/api'
 
 interface ObjectCardProps {
-  object: any
+  object: ObjectFeedItem
 }
 
 export function ObjectCard({ object }: ObjectCardProps) {
@@ -13,20 +14,12 @@ export function ObjectCard({ object }: ObjectCardProps) {
     street_find: { icon: FiMapPinIcon, color: 'bg-primary-100 text-primary-700', label: 'Hallazgo' },
     giveaway: { icon: FiGift, color: 'bg-blue-100 text-blue-700', label: 'Donación' },
     swap: { icon: FiRotateCcw, color: 'bg-orange-100 text-orange-700', label: 'Trueque' },
-    business_excess: { icon: FiBuilding2, color: 'bg-purple-100 text-purple-700', label: 'Empresa' },
+    business_excess: { icon: FiBriefcase, color: 'bg-purple-100 text-purple-700', label: 'Empresa' },
   }
 
   const config = typeConfig[object.type as keyof typeof typeConfig] || typeConfig.street_find
   const timeAgo = formatDistanceToNow(new Date(object.createdAt), { addSuffix: true, locale: es })
-  const primaryImage = object.images?.[0] || object.files?.[0]?.path
-
-  const formatNumber = (num: number) => {
-    if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M'
-    if (num >= 1000) return (num / 1000).toFixed(1) + 'k'
-    return num.toString()
-  }
-
-  const getImpactText = (obj: any) => {
+  const getImpactText = (obj: ObjectFeedItem) => {
     if (!obj.impact) return null
     const parts = []
     if (obj.impact.co2eKg) parts.push(`${obj.impact.co2eKg.toFixed(1)}kg CO₂e`)
@@ -82,7 +75,7 @@ export function ObjectCard({ object }: ObjectCardProps) {
         {object.company && (
           <div className="absolute top-2 left-2 z-10">
             <span className="badge bg-purple-100 text-purple-700 flex items-center gap-1">
-              <FiBuilding2 className="w-3 h-3" />
+              <FiBriefcase className="w-3 h-3" />
               {object.company.name}
             </span>
           </div>
@@ -127,7 +120,8 @@ export function ObjectCard({ object }: ObjectCardProps) {
             {object.tags.length > 3 && (
               <span className="tag tag-secondary">+{object.tags.length - 3}</span>
             )}
-          </div>}
+          </div>
+        )}
 
         {/* Impact badge */}
         {object.impact && (
@@ -141,18 +135,6 @@ export function ObjectCard({ object }: ObjectCardProps) {
       </div>
     </NavLink>
   )
-}
-
-// Helper para locale español
-const es = {
-  code: 'es',
-  formatDistance: (distance: number, _options: any) => {
-    if (distance < 60) return 'hace unos segundos'
-    if (distance < 3600) return `hace ${Math.floor(distance / 60)} min`
-    if (distance < 86400) return `hace ${Math.floor(distance / 3600)} h`
-    if (distance < 2592000) return `hace ${Math.floor(distance / 86400)} d`
-    return `hace ${Math.floor(distance / 2592000)} mes`
-  }
 }
 
 export default ObjectCard

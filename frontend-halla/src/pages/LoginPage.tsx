@@ -1,28 +1,30 @@
 import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
-import { FiMail, FiLock, FiUser, FiEye, FiEyeOff, FiArrowLeft } from 'react-icons/fi'
+import { FiMail, FiLock, FiEye, FiEyeOff } from 'react-icons/fi'
 import { useAuth } from '../providers/AuthProvider'
-import { useLogin, useRegister } from '../api/hooks'
-import { useTheme } from '../providers/ThemeProvider'
 
-function LoginPage() {
+export function LoginPage() {
   const [showPassword, setShowPassword] = useState(false)
-  const { login } = useLogin()
-  const { isAuthenticated } = useAuth()
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const { login } = useAuth()
   const navigate = useNavigate()
-  const { theme } = useTheme()
 
   const { register, handleSubmit, formState: { errors } } = useForm<{
     email: string
     password: string
   }>()
 
-  const onSubmit = (data: { email: string; password: string }) => {
-    login(data, {
-      onSuccess: () => navigate('/'),
-      onError: (error) => console.error(error),
-    })
+  const onSubmit = async (data: { email: string; password: string }) => {
+    setIsSubmitting(true)
+    try {
+      await login(data.email, data.password)
+      navigate('/')
+    } catch (error) {
+      console.error(error)
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -101,8 +103,8 @@ function LoginPage() {
                 </Link>
               </div>
 
-              <button type="submit" className="btn-primary w-full py-3" disabled={isLoading}>
-                {isLoading ? 'Iniciando...' : 'Iniciar sesión'}
+              <button type="submit" className="btn-primary w-full py-3" disabled={isSubmitting}>
+                {isSubmitting ? 'Iniciando...' : 'Iniciar sesión'}
               </button>
             </form>
 

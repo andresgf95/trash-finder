@@ -1,4 +1,4 @@
-import { CorsOptions } from 'cors';
+import type { CorsOptions } from 'cors';
 import { getEnv } from './env';
 
 const env = getEnv();
@@ -8,7 +8,7 @@ const allowedOrigins = [
   'http://localhost:3000',
   'http://localhost:5173',
   'http://localhost:4173',
-  'https://trash-finder.app'
+  'https://trash-finder.app',
 ].filter(Boolean);
 
 export const corsOptions: CorsOptions = {
@@ -23,5 +23,5 @@ export const corsOptions: CorsOptions = {
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
   exposedHeaders: ['X-Total-Count', 'X-Page-Count'],
-  maxAge: 86400
+  maxAge: 86400,
 };

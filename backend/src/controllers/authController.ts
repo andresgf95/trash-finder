@@ -1,5 +1,5 @@
-import { Response } from 'express';
-import { AuthenticatedRequest } from '@middlewares/auth';
+import type { Response } from 'express';
+import type { AuthenticatedRequest } from '@middlewares/auth';
 import { asyncHandler } from '@middlewares/errorHandler';
 import { authService } from '@services/authService';
 import { successResponse } from '@utils/apiResponse';
@@ -14,13 +14,17 @@ export const authController = {
       email,
       password,
       userAgent: req.get('user-agent'),
-      ipAddress: req.ip
+      ipAddress: req.ip,
     });
 
-    successResponse.created(res, {
-      user: result.user,
-      tokens: result.tokens
-    }, 'USER_REGISTERED');
+    successResponse.created(
+      res,
+      {
+        user: result.user,
+        tokens: result.tokens,
+      },
+      'USER_REGISTERED'
+    );
   }),
 
   login: asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
@@ -30,13 +34,17 @@ export const authController = {
       email,
       password,
       userAgent: req.get('user-agent'),
-      ipAddress: req.ip
+      ipAddress: req.ip,
     });
 
-    successResponse.ok(res, {
-      user: result.user,
-      tokens: result.tokens
-    }, 'USER_LOGGED_IN');
+    successResponse.ok(
+      res,
+      {
+        user: result.user,
+        tokens: result.tokens,
+      },
+      'USER_LOGGED_IN'
+    );
   }),
 
   refresh: asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
@@ -45,7 +53,7 @@ export const authController = {
     const tokens = await authService.refreshTokens({
       refreshToken,
       userAgent: req.get('user-agent'),
-      ipAddress: req.ip
+      ipAddress: req.ip,
     });
 
     successResponse.ok(res, { tokens }, 'TOKEN_REFRESHED');
@@ -58,7 +66,7 @@ export const authController = {
     await authService.logout({
       refreshToken,
       userId,
-      revokeAll: !refreshToken
+      revokeAll: !refreshToken,
     });
 
     successResponse.ok(res, null, 'USER_LOGGED_OUT');
@@ -78,5 +86,5 @@ export const authController = {
     const user = await authService.getUserById(userId);
 
     successResponse.ok(res, { user }, 'USER_LOGGED_IN');
-  })
+  }),
 };

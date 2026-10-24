@@ -8,10 +8,25 @@ const router = Router();
 
 router.get('/', authMiddleware, savedListController.getSavedList);
 
-router.post('/:objectId', authMiddleware, validate(savedListObjectIdSchema), savedListController.addToSavedList);
+router.post(
+  '/:objectId',
+  authMiddleware,
+  validate(savedListObjectIdSchema),
+  savedListController.addToSavedList
+);
 
-router.delete('/:objectId', authMiddleware, validate(savedListObjectIdSchema), savedListController.removeFromSavedList);
+router.delete(
+  '/:objectId',
+  authMiddleware,
+  validate(savedListObjectIdSchema),
+  savedListController.removeFromSavedList
+);
 
-router.get('/check/:objectId', authMiddleware, validate(savedListObjectIdSchema), savedListController.checkSaved);
+router.get(
+  '/check/:objectId',
+  authMiddleware,
+  validate(savedListObjectIdSchema),
+  savedListController.checkSaved
+);
 
 export default router;

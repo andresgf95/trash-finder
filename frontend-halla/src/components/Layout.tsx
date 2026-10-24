@@ -1,11 +1,11 @@
 import { Outlet, NavLink } from 'react-router-dom'
 import { useAuth } from '../providers/AuthProvider'
-import { Layout, FiHome, FiSearch, FiHeart, FiUser, FiPlus, FiLogOut, FiMenu, FiX } from 'react-icons/fi'
+import { FiMenu, FiX } from 'react-icons/fi'
 import { useState } from 'react'
 import { useTheme } from '../providers/ThemeProvider'
 
 export function Layout() {
-  const { user, isAuthenticated, logout } = useAuth()
+  const { user, logout } = useAuth()
   const { theme, toggleTheme } = useTheme()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [userMenuOpen, setUserMenuOpen] = useState(false)
@@ -32,6 +32,15 @@ export function Layout() {
               </NavLink>
               <NavLink to="/saved" className="text-text-secondary hover:text-primary-700 transition-colors font-medium">
                 Guardados
+              </NavLink>
+              <NavLink to="/swaps" className="text-text-secondary hover:text-primary-700 transition-colors font-medium">
+                Trueques
+              </NavLink>
+              <NavLink to="/impact" className="text-text-secondary hover:text-primary-700 transition-colors font-medium">
+                Impacto
+              </NavLink>
+              <NavLink to="/notifications" className="text-text-secondary hover:text-primary-700 transition-colors font-medium">
+                Avisos
               </NavLink>
             </nav>
 
@@ -104,6 +113,15 @@ export function Layout() {
             </NavLink>
             <NavLink to="/saved" className="block py-2 text-text-primary hover:bg-gray-50 rounded-xl" onClick={() => setMobileMenuOpen(false)}>
               Guardados
+            </NavLink>
+            <NavLink to="/swaps" className="block py-2 text-text-primary hover:bg-gray-50 rounded-xl" onClick={() => setMobileMenuOpen(false)}>
+              Trueques
+            </NavLink>
+            <NavLink to="/impact" className="block py-2 text-text-primary hover:bg-gray-50 rounded-xl" onClick={() => setMobileMenuOpen(false)}>
+              Impacto
+            </NavLink>
+            <NavLink to="/notifications" className="block py-2 text-text-primary hover:bg-gray-50 rounded-xl" onClick={() => setMobileMenuOpen(false)}>
+              Avisos
             </NavLink>
             <hr className="my-2 border-gray-100" />
             <NavLink to="/create" className="block py-2 text-primary-700 hover:bg-primary-50 rounded-xl font-medium text-center" onClick={() => setMobileMenuOpen(false)}>

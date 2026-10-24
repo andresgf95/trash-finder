@@ -1,16 +1,14 @@
 import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
-import { FiMail, FiLock, FiUser, FiEye, FiEyeOff, FiArrowLeft, FiUserCheck } from 'react-icons/fi'
-import { useRegister } from '../api/hooks'
+import { FiMail, FiLock, FiUser, FiEye, FiEyeOff } from 'react-icons/fi'
 import { useAuth } from '../providers/AuthProvider'
-import { useNavigate } from 'react-router-dom'
 
 export function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
-  const { register: registerUser } = useRegister()
-  const { isAuthenticated } = useAuth()
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const { register: registerUser } = useAuth()
   const navigate = useNavigate()
 
   const { register, handleSubmit, watch, formState: { errors } } = useForm<{
@@ -22,15 +20,20 @@ export function RegisterPage() {
 
   const password = watch('password')
 
-  const onSubmit = (data: { userName: string; email: string; password: string; confirmPassword: string }) => {
-    registerUser({
-      userName: data.userName,
-      email: data.email,
-      password: data.password,
-    }, {
-      onSuccess: () => navigate('/'),
-      onError: (error) => console.error(error),
-    })
+  const onSubmit = async (data: { userName: string; email: string; password: string; confirmPassword: string }) => {
+    setIsSubmitting(true)
+    try {
+      await registerUser({
+        userName: data.userName,
+        email: data.email,
+        password: data.password,
+      })
+      navigate('/')
+    } catch (error) {
+      console.error(error)
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -164,8 +167,8 @@ export function RegisterPage() {
                 </span>
               </div>
 
-              <button type="submit" className="btn-primary w-full py-3" disabled={isLoading}>
-                {isLoading ? 'Creando cuenta...' : 'Crear cuenta'}
+              <button type="submit" className="btn-primary w-full py-3" disabled={isSubmitting}>
+                {isSubmitting ? 'Creando cuenta...' : 'Crear cuenta'}
               </button>
             </form>
 

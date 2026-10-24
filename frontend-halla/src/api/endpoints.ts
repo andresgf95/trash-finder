@@ -3,20 +3,28 @@ import type {
   LoginData,
   RegisterData,
   RefreshTokenData,
-  LoginResponse,
   User,
   AuthTokens,
-  FeedParams,
-  SearchParams,
+  AnyObject,
   CreateObjectData,
   UpdateObjectData,
-  AnyObject,
-  PaginatedResponse,
-  SavedListItem,
+  ObjectFeedResponse,
+  ObjectFeedItem,
+  UploadedFile,
+  SavedListResponse,
   SwapData,
   Company,
   ImpactMetrics,
   ReportData,
+  SwapResponse,
+  SwapListResponse,
+  CompanyDashboard,
+  CompanyData,
+  UpdateCompanyData,
+  LeaderboardEntry,
+  SwapMetrics,
+  NotificationListResponse,
+  NotificationPreferences,
 } from '../types/api'
 
 // Auth endpoints
@@ -33,7 +41,7 @@ export const authApi = {
 
   refresh: async (data: RefreshTokenData): Promise<{ accessToken: string; refreshToken: string }> => {
     const response = await apiClient.post('/auth/refresh', data)
-    return response.data.data
+    return response.data.data.tokens
   },
 
   logout: async (refreshToken?: string): Promise<void> => {
@@ -52,26 +60,25 @@ export const authApi = {
 
 // Object endpoints
 export const objectApi = {
-  getFeed: async (params: { cursor?: string; limit?: number; userId?: number } = {}): Promise<any> => {
+  getFeed: async (params: { cursor?: string; limit?: number; userId?: number } = {}): Promise<ObjectFeedResponse> => {
     const response = await apiClient.get('/objects', { params })
     return response.data.data
   },
 
-  search: async (params: { q?: string; latitude?: number; longitude?: number; radius?: number; tags?: string; cursor?: string; limit?: number } = {}): Promise<any> => {
+  search: async (params: { q?: string; latitude?: number; longitude?: number; radius?: number; tags?: string; cursor?: string; limit?: number } = {}): Promise<ObjectFeedResponse> => {
     const response = await apiClient.get('/objects/search', { params })
     return response.data.data
   },
 
-  getById: async (id: number, userId?: number): Promise<any> => {
+  getById: async (id: number, userId?: number): Promise<{ object: AnyObject }> => {
     const response = await apiClient.get(`/objects/${id}`, { params: { userId } })
     return response.data.data
   },
 
-  create: async (data: { title: string; description: string; userId: number; location: { description: string; latitude: number; longitude: number }; files: File[]; type?: string }): Promise<any> => {
+  create: async (data: CreateObjectData): Promise<{ object: AnyObject }> => {
     const formData = new FormData()
     formData.append('title', data.title)
     formData.append('description', data.description)
-    formData.append('userId', data.userId.toString())
     formData.append('location', JSON.stringify(data.location))
 
     data.files.forEach((file, index) => {
@@ -88,7 +95,7 @@ export const objectApi = {
     return response.data.data
   },
 
-  update: async (id: number, data: { title?: string; description?: string; location?: { description: string; latitude: number; longitude: number } }): Promise<any> => {
+  update: async (id: number, data: UpdateObjectData): Promise<{ object: AnyObject }> => {
     const response = await apiClient.put(`/objects/${id}`, data)
     return response.data.data
   },
@@ -100,11 +107,11 @@ export const objectApi = {
 
 // File endpoints
 export const fileApi = {
-  upload: async (files: File[]): Promise<string[]> => {
+  upload: async (files: File[]): Promise<UploadedFile[]> => {
     const formData = new FormData()
     files.forEach((file, index) => {
       formData.append('images', file, `image_${index}.jpg`)
-    }
+    })
 
     const response = await apiClient.post('/files/upload', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
@@ -123,23 +130,23 @@ export const fileApi = {
 
 // User endpoints
 export const userApi = {
-  getProfile: async (userId: number): Promise<any> => {
-    const response = await apiClient.get(`/users/${userId}`)
+  getProfile: async (): Promise<User> => {
+    const response = await apiClient.get('/users/me')
     return response.data.data.user
   },
 
-  updateProfile: async (userId: number, data: { userName?: string; email?: string; currentPassword?: string; newPassword?: string }): Promise<any> => {
-    const response = await apiClient.put(`/users/${userId}`, data)
+  updateProfile: async (data: { userName?: string; email?: string; currentPassword?: string; newPassword?: string }): Promise<User> => {
+    const response = await apiClient.put('/users/me', data)
     return response.data.data.user
   },
 
-  updateSettings: async (data: { theme?: 'light' | 'dark'; customization?: Record<string, unknown>; profileImageId?: number | null }): Promise<any> => {
+  updateSettings: async (data: { theme?: 'light' | 'dark'; customization?: Record<string, unknown>; profileImageId?: number | null; notificationPreferences?: NotificationPreferences }): Promise<User> => {
     const response = await apiClient.put('/users/me', data)
     return response.data.data.user
   },
 
   changePassword: async (currentPassword: string, newPassword: string): Promise<void> => {
-    await apiClient.put('/users/me/password', { currentPassword, newPassword })
+    await apiClient.put('/users/me', { currentPassword, newPassword })
   },
 
   deleteAccount: async (): Promise<void> => {
@@ -149,12 +156,12 @@ export const userApi = {
 
 // Saved List endpoints
 export const savedListApi = {
-  getList: async (cursor?: string, limit = 20): Promise<any> => {
-    const response = await apiClient.get('/savedList', { params: { cursor, limit } })
+  getList: async (_cursor?: string, _limit = 20): Promise<SavedListResponse> => {
+    const response = await apiClient.get('/savedList')
     return response.data.data
   },
 
-  add: async (objectId: number): Promise<any> => {
+  add: async (objectId: number): Promise<ObjectFeedItem> => {
     const response = await apiClient.post(`/savedList/${objectId}`)
     return response.data.data
   },
@@ -171,23 +178,32 @@ export const savedListApi = {
 
 // Swap endpoints
 export const swapApi = {
-  create: async (data: { offeredObjectId: number; wantedDescription?: string; wantedTags?: string[] }): Promise<any> => {
+  create: async (data: SwapData): Promise<SwapResponse> => {
     const response = await apiClient.post('/swaps', data)
     return response.data.data
   },
 
-  getMySwaps: async (cursor?: string, limit = 20): Promise<any> => {
+  getMySwaps: async (cursor?: string, limit = 20): Promise<SwapListResponse> => {
     const response = await apiClient.get('/swaps/my', { params: { cursor, limit } })
     return response.data.data
   },
+  metrics: async (): Promise<SwapMetrics> => {
+    const response = await apiClient.get('/swaps/metrics')
+    return response.data.data
+  },
 
-  accept: async (swapId: number): Promise<any> => {
+  accept: async (swapId: number): Promise<SwapResponse> => {
     const response = await apiClient.post(`/swaps/${swapId}/accept`)
     return response.data.data
   },
 
-  reject: async (swapId: number): Promise<any> => {
+  reject: async (swapId: number): Promise<SwapResponse> => {
     const response = await apiClient.post(`/swaps/${swapId}/reject`)
+    return response.data.data
+  },
+
+  complete: async (swapId: number): Promise<SwapResponse> => {
+    const response = await apiClient.post(`/swaps/${swapId}/complete`)
     return response.data.data
   },
 
@@ -196,30 +212,48 @@ export const swapApi = {
   },
 }
 
+export const notificationApi = {
+  list: async (): Promise<NotificationListResponse> => {
+    const response = await apiClient.get('/notifications')
+    return response.data.data
+  },
+  markRead: async (id: number): Promise<void> => {
+    await apiClient.post(`/notifications/${id}/read`)
+  },
+  markAllRead: async (): Promise<void> => {
+    await apiClient.post('/notifications/read-all')
+  },
+}
+
 // Company endpoints
 export const companyApi = {
-  getProfile: async (slug: string): Promise<any> => {
+  getProfile: async (slug: string): Promise<{ company: Company }> => {
     const response = await apiClient.get(`/companies/${slug}`)
     return response.data.data
   },
 
-  create: async (data: { name: string; slug: string; logoUrl?: string; websiteUrl?: string; description?: string; address?: string }): Promise<any> => {
+  create: async (data: CompanyData): Promise<{ company: Company }> => {
     const response = await apiClient.post('/companies', data)
     return response.data.data
   },
 
-  update: async (id: number, data: { name?: string; slug?: string; logoUrl?: string; websiteUrl?: string; description?: string; address?: string }): Promise<any> => {
+  update: async (id: number, data: UpdateCompanyData): Promise<{ company: Company }> => {
     const response = await apiClient.put(`/companies/${id}`, data)
     return response.data.data
   },
 
-  getDashboard: async (): Promise<any> => {
+  getDashboard: async (): Promise<{ company: CompanyDashboard }> => {
     const response = await apiClient.get('/companies/me/dashboard')
     return response.data.data
   },
 
-  verify: async (id: number): Promise<any> => {
+  verify: async (id: number): Promise<{ company: Company }> => {
     const response = await apiClient.post(`/companies/${id}/verify`)
+    return response.data.data
+  },
+
+  requestVerification: async (id: number): Promise<{ company: Company }> => {
+    const response = await apiClient.post(`/companies/${id}/verify/request`)
     return response.data.data
   },
 
@@ -233,22 +267,22 @@ export const companyApi = {
 
 // Impact endpoints
 export const impactApi = {
-  getUserImpact: async (): Promise<any> => {
+  getUserImpact: async (): Promise<ImpactMetrics> => {
     const response = await apiClient.get('/impact/user')
     return response.data.data
   },
 
-  getCompanyImpact: async (companyId: number): Promise<any> => {
+  getCompanyImpact: async (companyId: number): Promise<ImpactMetrics> => {
     const response = await apiClient.get(`/impact/company/${companyId}`)
     return response.data.data
   },
 
-  getGlobalImpact: async (): Promise<any> => {
+  getGlobalImpact: async (): Promise<ImpactMetrics> => {
     const response = await apiClient.get('/impact/global')
     return response.data.data
   },
 
-  getLeaderboard: async (type: 'users' | 'companies', period: 'week' | 'month' | 'year', limit = 10): Promise<any[]> => {
+  getLeaderboard: async (type: 'users' | 'companies', period: 'week' | 'month' | 'year', limit = 10): Promise<LeaderboardEntry[]> => {
     const response = await apiClient.get('/impact/leaderboard', { params: { type, period, limit } })
     return response.data.data
   },
@@ -256,17 +290,17 @@ export const impactApi = {
 
 // Report endpoints
 export const reportApi = {
-  create: async (objectId: number, data: { reason: string; details?: string }): Promise<any> => {
+  create: async (objectId: number, data: ReportData): Promise<unknown> => {
     const response = await apiClient.post(`/objects/${objectId}/report`, data)
     return response.data.data
   },
 
-  getObjectReports: async (objectId: number, cursor?: string, limit = 20): Promise<any> => {
+  getObjectReports: async (objectId: number, cursor?: string, limit = 20): Promise<unknown> => {
     const response = await apiClient.get(`/objects/${objectId}/reports`, { params: { cursor, limit } })
     return response.data.data
   },
 
-  getMyReports: async (cursor?: string, limit = 20): Promise<any> => {
+  getMyReports: async (cursor?: string, limit = 20): Promise<unknown> => {
     const response = await apiClient.get('/objects/my-reports', { params: { cursor, limit } })
     return response.data.data
   },
@@ -281,5 +315,6 @@ export default {
   swaps: swapApi,
   companies: companyApi,
   impact: impactApi,
+  notifications: notificationApi,
   reports: reportApi,
 }

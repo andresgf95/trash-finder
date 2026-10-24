@@ -49,7 +49,7 @@ Para no saturar al usuario, se establece un sistema de colores estricto por tipo
 
 ### 3.1 Backend (Fase B2C Inicial: Completado y Testeado)
 *   **Stack:** Node.js, Express, Sequelize ORM, PostgreSQL (Producción) / SQLite (Test/Dev).
-*   **Estatus:** 186 tests pasando en verde (71 unitarios, 115 integración).
+*   **Estatus actual:** 202 tests pasando en verde, incluyendo autenticación, objetos, archivos, guardados, perfiles, reportes, búsqueda, economía circular, notificaciones y preferencias.
 *   **Configuración:** Manejo de errores estructurado, Swagger autogenerado, Auth robusto con JWT (Access/Refresh tokens) y Rate Limiting ajustado para entornos de test.
 *   **Mapeo de Datos:** El backend opera con `snake_case` (usando `underscored: true` en Sequelize), pero las respuestas de las APIs y los tipos de TypeScript deben mapearse a `camelCase` para el consumo del Frontend.
 
@@ -76,25 +76,37 @@ Para evolucionar de la app de "Objetos perdidos" al "Hub Circular", se deben eje
 ## 4. Estado Actual Exacto y Punto de Reanudación
 
 ### 4.1 Hitos Recientes
-1. Se ha validado toda la arquitectura de backend y estabilizado la suite de tests (186/186 OK).
-2. Se ha aprobado el modelo de negocio "Hub Circular B2B2C" y la identidad visual.
-3. Se ha inicializado el entorno frontend dentro de la carpeta `frontend-halla` mediante `vite`, instalando Tailwind y creando los proveedores iniciales (`ThemeProvider`, `AuthProvider`).
+1. Se ha auditado y estabilizado la arquitectura backend/frontend, incluyendo contratos HTTP, autenticación, migraciones y configuración de calidad.
+2. Se ha verificado la suite funcional backend: 202 pruebas correctas en la última ejecución completa; las regresiones de objetos, economía circular, notificaciones y preferencias permanecen cubiertas.
+3. Se han ejecutado las 21 migraciones SQLite desde una base limpia, sin migraciones pendientes.
+4. La subida de archivos valida firmas binarias, usa nombres seguros y no expone el directorio de almacenamiento mediante `express.static`.
+5. PostgreSQL exige validación de certificados TLS en producción mediante `rejectUnauthorized: true`; `DB_SSL_CA` permite configurar la CA del proveedor.
+6. El frontend compila correctamente y su lint no presenta errores, sólo advertencias no bloqueantes.
+7. El backend expone liveness en `/health`, readiness con comprobación de base de datos en `/ready`, propaga `x-request-id` y registra errores en formato estructurado.
+8. La cobertura backend se ejecuta con una configuración dedicada y medible: 79,60% de statements y 81,14% de líneas sobre 202 pruebas.
+9. `companyService` y los hooks frontend de swaps, empresas e impacto usan contratos explícitos; se añadieron operaciones de completar, cancelar y solicitar verificación en el cliente.
+10. El frontend ya expone las superficies principales del producto circular: `/swaps`, `/company` y `/impact`, con acciones conectadas a la API y navegación desde el layout.
+11. Los swaps aceptados caducan tras 7 días si no se confirman; la tarea de limpieza se ejecuta cada 15 minutos y libera las reservas.
+12. Completar un swap requiere confirmación independiente del proponente y del receptor; los objetos sólo pasan a `transferred` después de ambas confirmaciones.
+13. Las notificaciones de swaps se persisten y exponen mediante `/notifications`; el backend también expone métricas de conversión en `/swaps/metrics` y el frontend las muestra en la vista de trueques.
+14. Las preferencias por categoría se almacenan en `user_profiles.notification_preferences`; los usuarios pueden desactivar avisos internos desde su perfil sin afectar el registro de eventos de dominio.
+15. Las preferencias se editan desde el perfil y se respetan al crear notificaciones; el próximo paso externo requiere proveedor y consentimiento de canal.
 
-### 4.2 Trabajo Interrumpido
-El desarrollo del Sprint 0 de Frontend tuvo que pausarse debido a un bloqueo por exceso de límite de peticiones (Rate Limit) de la API de OpenCode, concretamente mientras se intentaba generar por herramienta (`write`) el archivo de configuración cliente-servidor: `frontend-halla/src/api/endpoints.ts`.
+### 4.2 Estado de implementación
+La aplicación B2C principal está implementada en `frontend-halla` y conectada con las rutas backend existentes. Las APIs de `swaps`, `companies` e `impact` ya disponen de rutas, controladores, servicios y pruebas de integración. La siguiente prioridad es convertirlas en flujos completos de producto, no añadir más endpoints aislados.
 
-### 4.3 Tareas Inmediatas (Siguientes Pasos al Reanudar)
-Cualquier agente o desarrollador que asuma el proyecto en este punto debe proceder estrictamente en este orden:
+### 4.3 Siguientes pasos
+Cualquier agente o desarrollador que asuma el proyecto debe proceder en este orden:
 
-1.  **Reanudar el Esqueleto de la API del Frontend:**
-    *   Crear con éxito `frontend-halla/src/api/endpoints.ts`.
-    *   Configurar la instancia principal de Axios (`client.ts`) añadiendo los interceptores para inyectar el token de acceso y gestionar la rotación del Refresh Token de forma invisible.
-2.  **Ejecutar las Migraciones del Backend:**
-    *   Escribir los scripts de migración de Sequelize para añadir el ENUM `type` en los Objetos y crear las 3 nuevas tablas (`Companies`, `Swaps`, `ImpactMetrics`).
-    *   Actualizar los Modelos TS de Sequelize correspondientes.
-3.  **Configurar TanStack Query y Design System:**
-    *   Terminar el anclaje de `QueryClientProvider` en la web.
-    *   Crear los componentes fundamentales de UI en React (ej. `Button`, los 4 tipos de `Tag` visual para el mapa, `ObjectCard`).
+1.  **Cerrar contratos y dominio:** mantener el tipo real de cada objeto, respuestas HTTP envueltas de forma consistente y estados de swap alineados entre backend y frontend.
+2.  **Endurecer trueques:** aplicar transacciones, impedir la reutilización de objetos en swaps activos y completar la transición `accepted` → `completed`.
+3.  **Preparar confianza e impacto:** la verificación empresarial ya requiere solicitud y aprobación administrativa; las métricas cuentan con materialización idempotente mensual mediante `npm run impact:materialize`.
+4.  **Mejorar observabilidad y entrega:** reemplazar avisos relevantes de lint, ejecutar CI en GitHub y preparar staging; la cobertura y los health checks ya están instrumentados.
+5.  **Completar producto circular:** convertir los hooks tipados en pantallas de swaps, empresas e impacto y decidir expiración automática y confirmación bilateral antes de ampliar el alcance comercial.
+6.  **Cerrar reglas de operación de trueques:** añadir expiración automática de reservas y confirmar si la finalización requiere confirmación independiente de ambas partes.
+7. **Consolidar confianza del intercambio:** añadir notificaciones de expiración/confirmación y métricas de conversión del ciclo `accepted` → `completed`.
+8. **Evolucionar comunicación:** las preferencias internas ya están implementadas; el siguiente paso es seleccionar proveedor de correo/push y proyectar estos eventos persistidos a canales externos.
+9. **Preparar canales externos:** seleccionar proveedor de correo/push, definir consentimiento y ejecutar entregas asíncronas fuera de la transacción principal.
 
 ### 4.4 Reglas Operativas
 > **Nota para IAs:** Todas las decisiones de sintaxis, reglas de linting y uso de librerías están delegadas en el archivo secundario `agents.md` o `.cursorrules`. Consultar ese archivo para detalles de implementación (ej. prohibición del tipo `any`, uso estricto de camelCase, directrices Tailwind). Nunca desviarse del modelo de arquitectura híbrida pnpm-workspace aquí descrito.
@@ -116,7 +128,7 @@ Para soportar la economía circular, necesitamos añadir una columna `type` a lo
 
 ### 5.2 Nuevas Tablas Core
 *   **`companies` (B2B):** `id`, `name`, `slug`, `logo_url`, `website_url`, `description`, `address`, `verified`, `pro_plan`, `rsc_certificates` (JSONB), métricas totales (`total_donated_kg`, `total_co2e_kg`)[cite: 26].
-*   **`swaps` (Trueques):** `id`, `proposer_id`, `receiver_id`, `offered_object_id`, `wanted_object_id`, `status` (`pending`, `matched`, `completed`, `cancelled`), timestamps y `chat_thread_id`[cite: 26, 27].
+*   **`swaps` (Trueques):** `id`, `proposer_id`, `receiver_id`, `offered_object_id`, `wanted_object_id`, `status` (`pending`, `accepted`, `rejected`, `completed`, `cancelled`), timestamps y `chat_thread_id`.
 *   **`impact_metrics` (Agregados):** `id`, `entity_type` ('user' o 'company'), `entity_id`, periodos, y métricas (`objects_count`, `total_kg`, `co2e_kg`, `waste_kg`, `water_liters`, `lives_extended_years`)[cite: 26].
 
 ### 5.3 Orden de Migraciones Necesarias
@@ -124,7 +136,13 @@ Para soportar la economía circular, necesitamos añadir una columna `type` a lo
 2.  `12-create-companies-table.ts` (Tabla companies + FK en objects)[cite: 26].
 3.  `13-create-swaps-table.ts` (Tabla swaps para trueques)[cite: 26].
 4.  `14-create-impact-metrics-table.ts` (Tabla agregada + vistas)[cite: 26].
-5.  `15-add-impact-fields-to-objects.ts` (Campos de impacto + triggers)[cite: 26].
+5.  `15-add-deferred-foreign-keys.ts` (FKs diferidas para compatibilidad SQLite/PostgreSQL).
+6.  `16-add-company-owner.ts` (Propietario de empresa).
+7.  `17-add-object-availability.ts` (Disponibilidad `available`, `reserved`, `transferred`).
+8.  `18-add-roles-and-company-verification.ts` (Roles y flujo administrativo de verificación).
+9.  `19-add-swap-confirmations.ts` (Confirmación bilateral y finalización segura).
+10. `20-create-notifications.ts` (Notificaciones internas persistidas).
+11. `21-add-notification-preferences.ts` (Preferencias de comunicación por usuario).
 
 ---
 
@@ -192,8 +210,8 @@ export type AnyObject = StreetFind | Giveaway | Swap | BusinessExcess;
 | :--- | :--- | :--- |
 | **Naming** | `HALLA` validado + dominios reservados | ✅ |
 | **Brief** | Core loop, 3 tipos, feed, impacto, monetización B2B | ✅ |
-| **Backend** | Migraciones 11-15 listas + seeds empresas | ◻ |
-| **Frontend** | Repo inicializado + Design System + Auth + Feed skeleton | ◻ |
-| **API Contract**| Endpoints tipados + OpenAPI spec generado | ◻ |
+| **Backend** | Migraciones 11-15 ejecutables + modelos B2C y circulares | ✅ |
+| **Frontend** | Repo inicializado + Auth + Feed + páginas base | ✅ |
+| **API Contract**| Endpoints B2C tipados + OpenAPI backend | ✅ |
 | **CI/CD** | Pipeline passing (lint, typecheck, test, build) | ◻ |
 | **Storybook** | Design System documentado (Button, Card, Tag, Pin, FAB) | ◻ |

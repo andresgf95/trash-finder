@@ -1,17 +1,19 @@
+import type { ObjectType } from '@models';
 import { Object, User, File, Location } from '@models';
 import { objectRepository } from '@repositories/objectRepository';
 import { fileService } from '@services/fileService';
 import { getSequelize } from '@config/database';
 import { NotFoundError, AuthorizationError, ValidationError } from '@middlewares/errorHandler';
 import { KARMA_RULES, FILE_CONSTRAINTS } from '@utils/constants';
+import { detectImageMimeType, extensionForMimeType } from '@utils/fileValidation';
 import { v4 as uuidv4 } from 'uuid';
-import path from 'path';
 import { getEnv } from '@config/env';
 
 const env = getEnv();
 const sequelize = getSequelize();
 
 export interface CreateObjectData {
+  type: ObjectType;
   title: string;
   description: string;
   userId: number;
@@ -46,6 +48,7 @@ export interface SearchFeedOptions {
 
 export interface ObjectFeedItem {
   id: number;
+  type: ObjectType;
   title: string;
   description: string;
   createdAt: Date;
@@ -77,7 +80,11 @@ export interface ObjectFeedItem {
 }
 
 export class ObjectService {
-  async getFeed(cursor: string | undefined, limit: number, userId?: number): Promise<{
+  async getFeed(
+    cursor: string | undefined,
+    limit: number,
+    userId?: number
+  ): Promise<{
     objects: ObjectFeedItem[];
     nextCursor: string | null;
     hasMore: boolean;
@@ -89,7 +96,7 @@ export class ObjectService {
     return {
       objects,
       nextCursor: result.nextCursor,
-      hasMore: result.hasMore
+      hasMore: result.hasMore,
     };
   }
 
@@ -98,16 +105,16 @@ export class ObjectService {
     nextCursor: string | null;
     hasMore: boolean;
   }> {
-    console.error('[SEARCH SERVICE] Options:', options);
     const result = await objectRepository.searchFeed(options);
 
-    console.error('[SEARCH SERVICE] Result count:', result.data.length);
-    const objects: ObjectFeedItem[] = result.data.map(obj => this.mapToFeedItem(obj, options.userId));
+    const objects: ObjectFeedItem[] = result.data.map(obj =>
+      this.mapToFeedItem(obj, options.userId)
+    );
 
     return {
       objects,
       nextCursor: result.nextCursor,
-      hasMore: result.hasMore
+      hasMore: result.hasMore,
     };
   }
 
@@ -123,39 +130,53 @@ export class ObjectService {
 
   async create(data: CreateObjectData): Promise<ObjectFeedItem> {
     if (data.files.length > FILE_CONSTRAINTS.MAX_FILES_PER_OBJECT) {
-      throw new ValidationError(`Máximo ${FILE_CONSTRAINTS.MAX_FILES_PER_OBJECT} ficheiros permitidos por obxeto`);
+      throw new ValidationError(
+        `Máximo ${FILE_CONSTRAINTS.MAX_FILES_PER_OBJECT} ficheiros permitidos por obxeto`
+      );
     }
 
     for (const file of data.files) {
       if (!FILE_CONSTRAINTS.ALLOWED_MIME_TYPES.includes(file.mimetype as any)) {
-        throw new ValidationError('Tipo de ficheiro non permitido. Só imaxes (JPG, PNG, WebP, GIF)');
+        throw new ValidationError(
+          'Tipo de ficheiro non permitido. Só imaxes (JPG, PNG, WebP, GIF)'
+        );
       }
       if (file.size > FILE_CONSTRAINTS.MAX_SIZE) {
         throw new ValidationError(`O ficheiro ${file.originalname} é demasiado grande (máx. 10MB)`);
       }
+      const detectedMimeType = detectImageMimeType(file.buffer);
+      if (!detectedMimeType || detectedMimeType !== file.mimetype) {
+        throw new ValidationError(
+          `O ficheiro ${file.originalname} non coincide co seu tipo de contido`
+        );
+      }
     }
 
     const savedFiles = await Promise.all(
-      data.files.map(async (file) => {
-        const ext = path.extname(file.originalname).toLowerCase();
-        const filename = `${uuidv4()}${ext}`;
-        const relativePath = await fileService.saveFile(file.buffer, filename, file.mimetype);
+      data.files.map(async file => {
+        const mimeType = detectImageMimeType(file.buffer);
+        if (!mimeType) {
+          throw new ValidationError('Contido de imaxe non válido');
+        }
+        const filename = `${uuidv4()}${extensionForMimeType(mimeType)}`;
+        const relativePath = await fileService.saveFile(file.buffer, filename, mimeType);
         return {
           filename,
           originalName: file.originalname,
-          mimeType: file.mimetype as any,
+          mimeType,
           size: file.size,
-          path: relativePath
+          path: relativePath,
         };
       })
     );
 
     const object = await objectRepository.create({
+      type: data.type,
       title: data.title,
       description: data.description,
       userId: data.userId,
       location: data.location,
-      files: savedFiles
+      files: savedFiles,
     });
 
     await objectRepository.incrementKarma(data.userId, KARMA_RULES.OBJECT_CREATED);
@@ -212,34 +233,40 @@ export class ObjectService {
 
     return {
       id: object.id,
+      type: object.type,
       title: object.title,
       description: object.description,
       createdAt: object.createdAt,
       author: {
         id: object.author.id,
         userName: object.author.userName,
-        profileImage: profileImage ? {
-          id: profileImage.id,
-          filename: profileImage.filename,
-          path: profileImage.path,
-          mimeType: profileImage.mimeType,
-          originalName: profileImage.originalName
-        } : null
+        profileImage: profileImage
+          ? {
+              id: profileImage.id,
+              filename: profileImage.filename,
+              path: profileImage.path,
+              mimeType: profileImage.mimeType,
+              originalName: profileImage.originalName,
+            }
+          : null,
       },
-      location: object.location ? {
-        id: object.location.id,
-        description: object.location.description,
-        latitude: Number(object.location.latitude),
-        longitude: Number(object.location.longitude)
-      } : null,
-      files: object.files?.map((f: any) => ({
-        id: f.id,
-        filename: f.filename,
-        path: f.path,
-        mimeType: f.mimeType,
-        originalName: f.originalName
-      })) || [],
-      isSaved: object.isSaved || false
+      location: object.location
+        ? {
+            id: object.location.id,
+            description: object.location.description,
+            latitude: Number(object.location.latitude),
+            longitude: Number(object.location.longitude),
+          }
+        : null,
+      files:
+        object.files?.map((f: any) => ({
+          id: f.id,
+          filename: f.filename,
+          path: f.path,
+          mimeType: f.mimeType,
+          originalName: f.originalName,
+        })) || [],
+      isSaved: object.isSaved || false,
     };
   }
 }

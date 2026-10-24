@@ -1,5 +1,17 @@
-import { Model, ModelStatic, FindOptions, WhereOptions, CreateOptions, UpdateOptions, DestroyOptions, Transaction, Op, Includeable } from 'sequelize';
-import { PaginatedResult, applyCursorPagination, buildCursorWhereClause, encodeCursor } from '@utils/pagination';
+import type {
+  Model,
+  ModelStatic,
+  FindOptions,
+  WhereOptions,
+  CreateOptions,
+  UpdateOptions,
+  DestroyOptions,
+  Transaction,
+  Includeable,
+} from 'sequelize';
+import { Op } from 'sequelize';
+import type { PaginatedResult } from '@utils/pagination';
+import { applyCursorPagination, buildCursorWhereClause, encodeCursor } from '@utils/pagination';
 
 export interface BaseRepository<T extends Model> {
   findById(id: number, options?: FindOptions): Promise<T | null>;
@@ -57,26 +69,33 @@ export abstract class BaseRepositoryImpl<T extends Model> implements BaseReposit
     return this.model.count({ where });
   }
 
-  protected async findWithCursorPagination(
-    options: {
-      cursor?: string;
-      limit: number;
-      order: [string, string][];
-      cursorFields: string[];
-      where?: WhereOptions;
-      include?: Includeable | Includeable[];
-      userId?: number;
-      savedListAssociation?: { throughModel: ModelStatic<Model>; userIdField: string };
-    }
-  ): Promise<PaginatedResult<T>> {
-    const { cursor, limit, order, cursorFields, where = {}, include, userId, savedListAssociation } = options;
+  protected async findWithCursorPagination(options: {
+    cursor?: string;
+    limit: number;
+    order: [string, string][];
+    cursorFields: string[];
+    where?: WhereOptions;
+    include?: Includeable | Includeable[];
+    userId?: number;
+    savedListAssociation?: { throughModel: ModelStatic<Model>; userIdField: string };
+  }): Promise<PaginatedResult<T>> {
+    const {
+      cursor,
+      limit,
+      order,
+      cursorFields,
+      where = {},
+      include,
+      userId,
+      savedListAssociation,
+    } = options;
 
     const paginationOptions = applyCursorPagination({ cursor, limit });
     const whereClause = buildCursorWhereClause(cursor, cursorFields, order);
 
     const finalWhere: WhereOptions & Record<string, any> = {
       ...whereClause,
-      ...where
+      ...where,
     };
 
     const records = await this.model.findAll({
@@ -84,7 +103,7 @@ export abstract class BaseRepositoryImpl<T extends Model> implements BaseReposit
       include,
       order,
       limit: paginationOptions.limit,
-      subQuery: false
+      subQuery: false,
     });
 
     if (userId && savedListAssociation && records.length > 0) {
@@ -95,11 +114,13 @@ export abstract class BaseRepositoryImpl<T extends Model> implements BaseReposit
           savedListId: `(
             SELECT id FROM saved_lists 
             WHERE user_id = ${userId} AND deleted_at IS NULL
-          )`
+          )`,
         },
-        attributes: [savedListAssociation.userIdField]
+        attributes: [savedListAssociation.userIdField],
       });
-      const savedIds = new Set(savedItems.map(s => s.get(savedListAssociation.userIdField) as number));
+      const savedIds = new Set(
+        savedItems.map(s => s.get(savedListAssociation.userIdField) as number)
+      );
       records.forEach(record => {
         (record as any).isSaved = savedIds.has(record.get('id') as number);
       });
@@ -115,14 +136,20 @@ export abstract class BaseRepositoryImpl<T extends Model> implements BaseReposit
 
     return {
       data: records,
-      nextCursor: records.length > limit && Object.keys(cursorValues).length > 0
-        ? encodeCursor(cursorValues, cursorFields)
-        : null,
-      hasMore: records.length > limit
+      nextCursor:
+        records.length > limit && Object.keys(cursorValues).length > 0
+          ? encodeCursor(cursorValues, cursorFields)
+          : null,
+      hasMore: records.length > limit,
     };
   }
 
-  protected async incrementField(id: number, field: string, amount: number, transaction?: Transaction): Promise<void> {
+  protected async incrementField(
+    id: number,
+    field: string,
+    amount: number,
+    transaction?: Transaction
+  ): Promise<void> {
     await this.model.increment(field, { by: amount, where: { id } as any, transaction });
   }
 }

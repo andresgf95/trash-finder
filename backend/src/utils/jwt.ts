@@ -1,4 +1,5 @@
-import jwt, { SignOptions } from 'jsonwebtoken';
+import type { SignOptions } from 'jsonwebtoken';
+import jwt from 'jsonwebtoken';
 import { getEnv } from '@config/env';
 import { randomUUID } from 'crypto';
 
@@ -25,13 +26,15 @@ export type TokenPayload = AccessTokenPayload | RefreshTokenPayload;
 
 export function signAccessToken(payload: Omit<AccessTokenPayload, 'type' | 'iat' | 'exp'>): string {
   return jwt.sign({ ...payload, type: 'access' }, env.JWT_ACCESS_SECRET, {
-    expiresIn: env.JWT_ACCESS_EXPIRY as SignOptions['expiresIn']
+    expiresIn: env.JWT_ACCESS_EXPIRY as SignOptions['expiresIn'],
   });
 }
 
-export function signRefreshToken(payload: Omit<RefreshTokenPayload, 'type' | 'iat' | 'exp' | 'jti'>): string {
+export function signRefreshToken(
+  payload: Omit<RefreshTokenPayload, 'type' | 'iat' | 'exp' | 'jti'>
+): string {
   return jwt.sign({ ...payload, type: 'refresh', jti: randomUUID() }, env.JWT_REFRESH_SECRET, {
-    expiresIn: env.JWT_REFRESH_EXPIRY as SignOptions['expiresIn']
+    expiresIn: env.JWT_REFRESH_EXPIRY as SignOptions['expiresIn'],
   });
 }
 

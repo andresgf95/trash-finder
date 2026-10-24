@@ -8,15 +8,25 @@ import { errorHandler, notFoundHandler } from '@middlewares/errorHandler';
 import { getEnv } from '@config/env';
 import routes from '@routes';
 import { swaggerSpec } from '@config/swagger';
+import { randomUUID } from 'crypto';
 
 const env = getEnv();
 
 export function createApp(): express.Application {
   const app = express();
 
-  app.use(helmet({
-    crossOriginResourcePolicy: { policy: 'cross-origin' }
-  }));
+  app.use((req, res, next) => {
+    const requestId = req.header('x-request-id') || randomUUID();
+    res.setHeader('x-request-id', requestId);
+    res.locals.requestId = requestId;
+    next();
+  });
+
+  app.use(
+    helmet({
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
+    })
+  );
 
   app.use(cors(corsOptions));
 
@@ -26,14 +36,18 @@ export function createApp(): express.Application {
   app.use(globalRateLimiter);
 
   if (env.NODE_ENV !== 'production') {
-    app.use(`${env.API_PREFIX}/docs`, swaggerUi.serve, swaggerUi.setup(swaggerSpec, {
-      customCss: '.swagger-ui .topbar { display: none }',
-      customSiteTitle: 'Trash Finder API Docs',
-      swaggerOptions: {
-        persistAuthorization: true,
-        displayRequestDuration: true
-      }
-    }));
+    app.use(
+      `${env.API_PREFIX}/docs`,
+      swaggerUi.serve,
+      swaggerUi.setup(swaggerSpec, {
+        customCss: '.swagger-ui .topbar { display: none }',
+        customSiteTitle: 'Trash Finder API Docs',
+        swaggerOptions: {
+          persistAuthorization: true,
+          displayRequestDuration: true,
+        },
+      })
+    );
     app.get(`${env.API_PREFIX}/docs.json`, (_, res) => {
       res.setHeader('Content-Type', 'application/json');
       res.send(swaggerSpec);
@@ -41,8 +55,6 @@ export function createApp(): express.Application {
   }
 
   app.use(env.API_PREFIX, routes);
-
-  app.use(`${env.API_PREFIX}/uploads`, express.static(env.UPLOAD_DIR));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

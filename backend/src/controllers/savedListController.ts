@@ -1,5 +1,5 @@
-import { Response } from 'express';
-import { AuthenticatedRequest } from '@middlewares/auth';
+import type { Response } from 'express';
+import type { AuthenticatedRequest } from '@middlewares/auth';
 import { asyncHandler } from '@middlewares/errorHandler';
 import { savedListService } from '@services/savedListService';
 import { successResponse, errorResponse } from '@utils/apiResponse';
@@ -39,5 +39,5 @@ export const savedListController = {
     const isSaved = await savedListService.isSaved(userId, Number(objectId));
 
     successResponse.ok(res, { isSaved }, 'SAVED_LISTED');
-  })
+  }),
 };

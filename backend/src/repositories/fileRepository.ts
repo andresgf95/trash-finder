@@ -1,13 +1,14 @@
-import { Op, WhereOptions, IncludeOptions } from 'sequelize';
+import type { IncludeOptions } from 'sequelize';
+import { Op, WhereOptions } from 'sequelize';
 import { File, UserProfile, Object } from '@models';
 import { BaseRepositoryImpl } from './baseRepository';
-import { FileMimeType } from '@models/File';
+import type { FileMimeType } from '@models/File';
 
 const fileInclude: IncludeOptions[] = [
   {
     association: 'object',
-    required: false
-  }
+    required: false,
+  },
 ];
 
 export class FileRepository extends BaseRepositoryImpl<File> {
@@ -22,7 +23,7 @@ export class FileRepository extends BaseRepositoryImpl<File> {
   async findByObjectId(objectId: number): Promise<File[]> {
     return this.model.findAll({
       where: { objectId },
-      order: [['created_at', 'ASC']]
+      order: [['created_at', 'ASC']],
     });
   }
 
@@ -34,28 +35,33 @@ export class FileRepository extends BaseRepositoryImpl<File> {
     size: number;
     path: string;
   }): Promise<File> {
-    return this.model.create(data as any);
+    return this.model.create(data);
   }
 
-  async createFiles(files: Array<{
-    objectId: number;
-    filename: string;
-    originalName: string;
-    mimeType: FileMimeType;
-    size: number;
-    path: string;
-  }>): Promise<File[]> {
-    return this.model.bulkCreate(files as any);
+  async createFiles(
+    files: Array<{
+      objectId: number;
+      filename: string;
+      originalName: string;
+      mimeType: FileMimeType;
+      size: number;
+      path: string;
+    }>
+  ): Promise<File[]> {
+    return this.model.bulkCreate(files);
   }
 
-  async updateFile(id: number, data: {
-    filename?: string;
-    originalName?: string;
-    mimeType?: FileMimeType;
-    size?: number;
-    path?: string;
-    objectId?: number | null;
-  }): Promise<File | null> {
+  async updateFile(
+    id: number,
+    data: {
+      filename?: string;
+      originalName?: string;
+      mimeType?: FileMimeType;
+      size?: number;
+      path?: string;
+      objectId?: number | null;
+    }
+  ): Promise<File | null> {
     return this.update(id, data);
   }
 
@@ -65,7 +71,7 @@ export class FileRepository extends BaseRepositoryImpl<File> {
 
   async deleteFilesByObjectId(objectId: number): Promise<number> {
     const result = await this.model.destroy({
-      where: { objectId }
+      where: { objectId },
     });
     return result;
   }
@@ -73,9 +79,9 @@ export class FileRepository extends BaseRepositoryImpl<File> {
   async findProfileImages(ids: number[]): Promise<File[]> {
     const profiles = await UserProfile.findAll({
       where: {
-        profileImageId: { [Op.in]: ids }
+        profileImageId: { [Op.in]: ids },
       },
-      attributes: ['profileImageId']
+      attributes: ['profileImageId'],
     });
     const imageIds = profiles.map(p => p.profileImageId).filter(Boolean) as number[];
     if (imageIds.length === 0) return [];

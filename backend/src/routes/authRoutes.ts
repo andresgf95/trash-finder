@@ -2,7 +2,11 @@ import { Router } from 'express';
 import { authController } from '@controllers/authController';
 import { validate } from '@middlewares/validation';
 import { authMiddleware } from '@middlewares/auth';
-import { loginRateLimiter, registerRateLimiter, refreshTokenRateLimiter } from '@middlewares/rateLimiter';
+import {
+  loginRateLimiter,
+  registerRateLimiter,
+  refreshTokenRateLimiter,
+} from '@middlewares/rateLimiter';
 import { registerSchema, loginSchema, refreshSchema, logoutSchema } from '@validations/auth';
 
 const router = Router();

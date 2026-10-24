@@ -1,4 +1,5 @@
-import { QueryInterface, DataTypes } from 'sequelize';
+import type { QueryInterface } from 'sequelize';
+import { DataTypes } from 'sequelize';
 
 module.exports = {
   async up(queryInterface: QueryInterface): Promise<void> {
@@ -6,65 +7,65 @@ module.exports = {
       id: {
         type: DataTypes.INTEGER,
         autoIncrement: true,
-        primaryKey: true
+        primaryKey: true,
       },
       object_id: {
         type: DataTypes.INTEGER,
         allowNull: false,
         references: {
           model: 'objects',
-          key: 'id'
+          key: 'id',
         },
         onDelete: 'CASCADE',
-        onUpdate: 'CASCADE'
+        onUpdate: 'CASCADE',
       },
       reporter_id: {
         type: DataTypes.INTEGER,
         allowNull: false,
         references: {
           model: 'users',
-          key: 'id'
+          key: 'id',
         },
         onDelete: 'CASCADE',
-        onUpdate: 'CASCADE'
+        onUpdate: 'CASCADE',
       },
       reason: {
         type: DataTypes.STRING,
-        allowNull: false
+        allowNull: false,
       },
       details: {
         type: DataTypes.TEXT,
-        allowNull: true
+        allowNull: true,
       },
       status: {
         type: DataTypes.ENUM('pending', 'reviewed', 'resolved', 'dismissed'),
         defaultValue: 'pending',
-        allowNull: false
+        allowNull: false,
       },
       reviewed_by: {
         type: DataTypes.INTEGER,
         allowNull: true,
         references: {
           model: 'users',
-          key: 'id'
+          key: 'id',
         },
         onDelete: 'SET NULL',
-        onUpdate: 'CASCADE'
+        onUpdate: 'CASCADE',
       },
       reviewed_at: {
         type: DataTypes.DATE,
-        allowNull: true
+        allowNull: true,
       },
       created_at: {
         type: DataTypes.DATE,
         allowNull: false,
-        defaultValue: DataTypes.NOW
+        defaultValue: DataTypes.NOW,
       },
       updated_at: {
         type: DataTypes.DATE,
         allowNull: false,
-        defaultValue: DataTypes.NOW
-      }
+        defaultValue: DataTypes.NOW,
+      },
     });
 
     await queryInterface.addIndex('reports', ['object_id']);
@@ -75,5 +76,5 @@ module.exports = {
 
   async down(queryInterface: QueryInterface): Promise<void> {
     await queryInterface.dropTable('reports');
-  }
+  },
 };

@@ -9,14 +9,19 @@ import {
   updateObjectSchema,
   objectIdParamSchema,
   feedQuerySchema,
-  searchObjectsSchema
+  searchObjectsSchema,
 } from '@validations/object';
 
 const router = Router();
 
 router.get('/', optionalAuthMiddleware, validate(feedQuerySchema), objectController.getFeed);
 
-router.get('/search', optionalAuthMiddleware, validate(searchObjectsSchema), objectController.searchFeed);
+router.get(
+  '/search',
+  optionalAuthMiddleware,
+  validate(searchObjectsSchema),
+  objectController.searchFeed
+);
 
 router.get('/:id', optionalAuthMiddleware, validate(objectIdParamSchema), objectController.getById);
 
@@ -29,18 +34,8 @@ router.post(
   objectController.create
 );
 
-router.put(
-  '/:id',
-  authMiddleware,
-  validate(updateObjectSchema),
-  objectController.update
-);
+router.put('/:id', authMiddleware, validate(updateObjectSchema), objectController.update);
 
-router.delete(
-  '/:id',
-  authMiddleware,
-  validate(objectIdParamSchema),
-  objectController.delete
-);
+router.delete('/:id', authMiddleware, validate(objectIdParamSchema), objectController.delete);
 
 export default router;

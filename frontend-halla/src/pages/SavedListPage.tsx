@@ -1,12 +1,9 @@
-import { useSavedList, useAddToSaved, useRemoveFromSaved, useCheckSaved } from '../api/hooks'
-import { ObjectCard } from '../components/ObjectCard'
-import { FiHeart, FiX } from 'react-icons/fi'
-import { useState } from 'react'
+import { useSavedList, useRemoveFromSaved } from '../api/hooks'
+import { FiX } from 'react-icons/fi'
+import type { ObjectFeedItem } from '../types/api'
 
 export function SavedListPage() {
-  const { data, isLoading, isError, fetchNextPage, hasNextPage, isFetchingNextPage } = useSavedList()
-  const addToSaved = useAddToSaved()
-  const removeFromSaved = useRemoveFromSaved()
+  const { data, isLoading, isError } = useSavedList()
 
   if (isLoading) {
     return (
@@ -28,9 +25,7 @@ export function SavedListPage() {
     )
   }
 
-  const objects = data?.data?.items || []
-  const hasMore = data?.data?.hasMore
-  const isFetching = isFetchingNextPage
+  const objects = data?.objects || []
 
   return (
     <div className="min-h-screen bg-background">
@@ -52,28 +47,15 @@ export function SavedListPage() {
               ))}
             </div>
 
-            {hasMore && (
-              <div className="mt-8 text-center">
-                <button
-                  onClick={() => fetchNextPage()}
-                  disabled={isFetching}
-                  className="btn-primary"
-                >
-                  {isFetching ? 'Cargando...' : 'Cargar más'}
-                </button>
-              </div>
-            )}
-        </>
-      )}
+          </>
+        )}
+      </div>
     </div>
   )
 }
 
-function SavedItemCard({ item }: { item: any }) {
-  const checkSaved = useCheckSaved(item.id)
+function SavedItemCard({ item }: { item: ObjectFeedItem }) {
   const removeFromSaved = useRemoveFromSaved()
-
-  const isSaved = checkSaved.data?.isSaved
 
   const handleRemove = () => {
     removeFromSaved.mutate(item.id)

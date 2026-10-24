@@ -1,4 +1,5 @@
-import { QueryInterface, DataTypes } from 'sequelize';
+import type { QueryInterface } from 'sequelize';
+import { DataTypes } from 'sequelize';
 
 module.exports = {
   async up(queryInterface: QueryInterface): Promise<void> {
@@ -6,7 +7,7 @@ module.exports = {
       id: {
         type: DataTypes.INTEGER,
         autoIncrement: true,
-        primaryKey: true
+        primaryKey: true,
       },
       proposer_id: {
         type: DataTypes.INTEGER,
@@ -14,10 +15,10 @@ module.exports = {
         field: 'proposer_id',
         references: {
           model: 'users',
-          key: 'id'
+          key: 'id',
         },
         onDelete: 'CASCADE',
-        onUpdate: 'CASCADE'
+        onUpdate: 'CASCADE',
       },
       receiver_id: {
         type: DataTypes.INTEGER,
@@ -25,10 +26,10 @@ module.exports = {
         field: 'receiver_id',
         references: {
           model: 'users',
-          key: 'id'
+          key: 'id',
         },
         onDelete: 'SET NULL',
-        onUpdate: 'CASCADE'
+        onUpdate: 'CASCADE',
       },
       offered_object_id: {
         type: DataTypes.INTEGER,
@@ -36,10 +37,10 @@ module.exports = {
         field: 'offered_object_id',
         references: {
           model: 'objects',
-          key: 'id'
+          key: 'id',
         },
         onDelete: 'CASCADE',
-        onUpdate: 'CASCADE'
+        onUpdate: 'CASCADE',
       },
       wanted_object_id: {
         type: DataTypes.INTEGER,
@@ -47,48 +48,48 @@ module.exports = {
         field: 'wanted_object_id',
         references: {
           model: 'objects',
-          key: 'id'
+          key: 'id',
         },
         onDelete: 'SET NULL',
-        onUpdate: 'CASCADE'
+        onUpdate: 'CASCADE',
       },
       wanted_description: {
         type: DataTypes.TEXT,
         allowNull: true,
-        field: 'wanted_description'
+        field: 'wanted_description',
       },
       wanted_tags: {
         type: DataTypes.JSONB,
         allowNull: true,
-        field: 'wanted_tags'
+        field: 'wanted_tags',
       },
       status: {
         type: DataTypes.ENUM('pending', 'accepted', 'rejected', 'completed', 'cancelled'),
         defaultValue: 'pending',
         allowNull: false,
-        field: 'status'
+        field: 'status',
       },
       proposed_at: {
         type: DataTypes.DATE,
         allowNull: false,
         defaultValue: DataTypes.NOW,
-        field: 'proposed_at'
+        field: 'proposed_at',
       },
       accepted_at: {
         type: DataTypes.DATE,
         allowNull: true,
-        field: 'accepted_at'
+        field: 'accepted_at',
       },
       completed_at: {
         type: DataTypes.DATE,
         allowNull: true,
-        field: 'completed_at'
+        field: 'completed_at',
       },
       chat_thread_id: {
         type: DataTypes.UUID,
         allowNull: true,
-        field: 'chat_thread_id'
-      }
+        field: 'chat_thread_id',
+      },
     });
 
     await queryInterface.addIndex('swaps', ['proposer_id']);
@@ -107,5 +108,5 @@ module.exports = {
     await queryInterface.removeIndex('swaps', 'swaps_status');
     await queryInterface.removeIndex('swaps', 'swaps_proposed_at');
     await queryInterface.dropTable('swaps');
-  }
+  },
 };
