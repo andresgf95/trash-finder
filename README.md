@@ -144,9 +144,20 @@ Las migraciones de las fases circulares más recientes son:
 - `20-create-notifications.ts`
 - `21-add-notification-preferences.ts`
 
-## Configuración local
+## Puesta en marcha y configuración
 
-### Backend
+El proyecto se ejecuta como dos aplicaciones independientes:
+
+- el backend expone la API HTTP;
+- el frontend se compila como una aplicación estática y consume la API mediante
+  `VITE_API_URL`.
+
+No existe actualmente un `docker-compose.yml`, un `Procfile` ni una
+configuración de despliegue gestionado dentro del repositorio. En producción
+se deben proporcionar PostgreSQL, almacenamiento persistente para los archivos
+y un supervisor o plataforma que mantenga activo el backend.
+
+### Desarrollo local
 
 ```bash
 cd backend
@@ -154,7 +165,8 @@ npm ci
 cp .env.example .env
 ```
 
-Configura como mínimo:
+El backend carga automáticamente `backend/.env` al arrancar. Para SQLite local,
+configura:
 
 ```dotenv
 NODE_ENV=development
@@ -164,6 +176,9 @@ DB_DIALECT=sqlite
 DB_STORAGE=./DataBase.sqlite
 JWT_ACCESS_SECRET=una-clave-de-al-menos-32-caracteres
 JWT_REFRESH_SECRET=otra-clave-de-al-menos-32-caracteres
+FRONTEND_URL=http://localhost:5173
+STORAGE_DRIVER=local
+UPLOAD_DIR=./storage/uploads
 ```
 
 Después:
@@ -173,19 +188,108 @@ npm run db:migrate
 npm run dev
 ```
 
-La API queda disponible en `http://localhost:3000/api/v1`.
-
-### Frontend
+La API queda disponible en `http://localhost:3000/api/v1`. Si el puerto está
+ocupado, cambia `PORT` y usa el mismo puerto en `VITE_API_URL`.
 
 ```bash
 cd frontend-halla
 npm ci
-npm run dev
 ```
 
-El frontend espera por defecto la API en
-`http://localhost:3000/api/v1`. Puede cambiarse mediante
-`VITE_API_URL`.
+En desarrollo crea `frontend-halla/.env.local`:
+
+```dotenv
+VITE_API_URL=http://localhost:3000/api/v1
+```
+
+Arranca Vite con `npm run dev`. El frontend queda disponible normalmente en
+`http://localhost:5173`. `VITE_API_URL` se incorpora al bundle del frontend y
+no debe contener secretos.
+
+Para poblar una base de desarrollo con datos de prueba:
+
+```bash
+cd backend
+npm run db:seed
+```
+
+El seed elimina los datos existentes cuando `NODE_ENV=development`; no debe
+ejecutarse contra una base de producción.
+
+### Producción: backend
+
+Compila el backend y configura las variables mediante el gestor de secretos o
+el entorno del proceso, nunca mediante un archivo versionado:
+
+```bash
+cd backend
+npm ci
+npm run build
+npm run db:migrate
+npm start
+```
+
+Configuración mínima recomendada:
+
+```dotenv
+NODE_ENV=production
+PORT=3000
+API_PREFIX=/api/v1
+DB_DIALECT=postgres
+DB_URL=postgres://usuario:contraseña@host:5432/halla
+DB_SSL_CA=/ruta/a/provider-ca.pem
+JWT_ACCESS_SECRET=<secreto-aleatorio-de-32-caracteres-o-mas>
+JWT_REFRESH_SECRET=<secreto-aleatorio-de-32-caracteres-o-mas>
+JWT_ACCESS_EXPIRY=15m
+JWT_REFRESH_EXPIRY=7d
+FRONTEND_URL=https://app.example.com
+STORAGE_DRIVER=local
+UPLOAD_DIR=/var/lib/halla/uploads
+LOG_LEVEL=info
+```
+
+`DB_URL` puede sustituirse por `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` y
+`DB_PASSWORD`. Si el proveedor PostgreSQL requiere una CA, `DB_SSL_CA` debe
+apuntar a un archivo disponible en el servidor. En producción la validación TLS
+está activada (`rejectUnauthorized=true`).
+
+El proceso ejecuta las tareas periódicas de limpieza de refresh tokens y
+reservas de trueques. Usa un supervisor de procesos y evita ejecutar varias
+réplicas con las tareas activas sin una estrategia de coordinación.
+
+No uses `npm run db:seed` en producción. La cuenta administrativa debe crearse
+mediante un procedimiento controlado y con una contraseña inicial que se cambie
+inmediatamente.
+
+### Producción: frontend
+
+Define la API pública antes de compilar:
+
+```bash
+cd frontend-halla
+npm ci
+printf 'VITE_API_URL=https://api.example.com/api/v1\n' > .env.production
+npm run build
+```
+
+Publica `frontend-halla/dist/` en un servidor web o CDN con HTTPS. Configura
+fallback de rutas SPA hacia `index.html` para que funcionen `/profile`,
+`/swaps`, `/company`, `/impact` y `/notifications`.
+
+Configura el backend con `FRONTEND_URL` igual al origen público del frontend.
+Si hay varios orígenes, amplía explícitamente la política CORS; no uses
+comodines con credenciales.
+
+### Comprobaciones operativas
+
+```bash
+curl http://localhost:3000/api/v1/health
+curl http://localhost:3000/api/v1/ready
+```
+
+En entornos no productivos están disponibles Swagger en `/api/v1/docs` y el
+documento OpenAPI en `/api/v1/docs.json`. Swagger no se expone con
+`NODE_ENV=production`.
 
 ## Comandos de calidad
 

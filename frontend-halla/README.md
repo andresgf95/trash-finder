@@ -1,32 +1,79 @@
-# React + TypeScript + Vite
+# HALLA Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Aplicación web de HALLA construida con React, Vite, TypeScript y TanStack
+Query. Se desarrolla y compila de forma independiente del backend.
 
-Currently, two official plugins are available:
+## Requisitos
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Node.js 20 o superior.
+- npm 9 o superior.
+- Backend HALLA accesible desde la URL configurada.
 
-## React Compiler
+## Desarrollo local
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+cd frontend-halla
+npm ci
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Crea `.env.local`:
+
+```dotenv
+VITE_API_URL=http://localhost:3000/api/v1
+```
+
+Arranca Vite:
+
+```bash
+npm run dev
+```
+
+El frontend queda disponible normalmente en `http://localhost:5173`. Si el
+backend usa otro puerto, actualiza `VITE_API_URL`. Esta variable se incorpora
+al bundle y no debe contener secretos.
+
+## Producción
+
+Define la API pública antes de compilar:
+
+```bash
+npm ci
+printf 'VITE_API_URL=https://api.example.com/api/v1\n' > .env.production
+npm run build
+```
+
+Publica el contenido de `dist/` en un servidor web o CDN con HTTPS. Configura
+fallback de rutas SPA a `index.html`, porque React Router gestiona rutas como
+`/profile`, `/swaps`, `/company`, `/impact` y `/notifications`.
+
+El backend debe permitir el origen público mediante `FRONTEND_URL`. La
+aplicación no requiere variables privadas en el navegador; todas las llamadas
+usan el endpoint HTTP configurado en `VITE_API_URL`.
+
+Para comprobar localmente el bundle generado:
+
+```bash
+npm run preview
+```
+
+## Scripts
+
+| Script | Uso |
+| --- | --- |
+| `npm run dev` | Servidor Vite con hot reload |
+| `npm run build` | Typecheck y build de producción |
+| `npm run preview` | Servir localmente el bundle generado |
+| `npm run lint` | Ejecutar Oxlint |
+
+## Estructura principal
+
+```text
+src/
+├── api/          # Cliente Axios, endpoints y hooks TanStack Query
+├── components/  # Componentes reutilizables
+├── pages/        # Pantallas y rutas
+├── providers/    # Auth y tema
+├── types/        # Contratos TypeScript
+├── App.tsx       # Router y composición principal
+└── main.tsx      # Punto de entrada
+```

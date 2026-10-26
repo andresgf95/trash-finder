@@ -61,15 +61,16 @@ Para evolucionar de la app de "Objetos perdidos" al "Hub Circular", se deben eje
 *   **Tabla `ImpactMetrics` (Nueva):** Tabla agregada para cuadros de mando (dashboards) de usuarios y empresas.
 
 ### 3.3 Frontend (Arquitectura y Stack)
-*   **Arquitectura:** Monorepo basado en `pnpm workspaces` (gestión mediante Turborepo si aplica). Separado lógicamente entre `packages/shared` y `packages/web`.
-*   **Nuevo Directorio:** `frontend-halla` (ignorar los directorios frontend legacy antiguos en la raíz).
+*   **Arquitectura:** Aplicación web independiente dentro del repositorio, separada lógicamente del backend y compilada como bundle estático de Vite.
+*   **Directorio activo:** `frontend-halla` (ignorar los directorios frontend legacy antiguos en la raíz).
 *   **Stack Base:**
-    *   Framework UI: React 18 + Vite (TypeScript).
-    *   Routing: React Router v6.
+    * Framework UI: React 19 + Vite (TypeScript).
+    * Routing: React Router 7.
     *   Estilos: Tailwind CSS.
     *   Gestión de Estado Servidor/API: TanStack Query v5.
     *   Gestión de Estado Cliente (Auth/UI): Zustand.
-    *   Componentes Base: Radix UI primitives.
+    * Formularios: React Hook Form.
+    * Notificaciones visuales: Sonner.
 
 ---
 
@@ -109,7 +110,21 @@ Cualquier agente o desarrollador que asuma el proyecto debe proceder en este ord
 9. **Preparar canales externos:** seleccionar proveedor de correo/push, definir consentimiento y ejecutar entregas asíncronas fuera de la transacción principal.
 
 ### 4.4 Reglas Operativas
-> **Nota para IAs:** Todas las decisiones de sintaxis, reglas de linting y uso de librerías están delegadas en el archivo secundario `agents.md` o `.cursorrules`. Consultar ese archivo para detalles de implementación (ej. prohibición del tipo `any`, uso estricto de camelCase, directrices Tailwind). Nunca desviarse del modelo de arquitectura híbrida pnpm-workspace aquí descrito.
+> **Nota para IAs:** Todas las decisiones de sintaxis, reglas de linting y uso de librerías están delegadas en el archivo secundario `agents.md` o `.cursorrules`. Consultar ese archivo para detalles de implementación (ej. prohibición del tipo `any`, uso estricto de camelCase, directrices Tailwind). El estado real del repositorio se compone de aplicaciones npm independientes (`backend` y `frontend-halla`); no asumir una configuración pnpm-workspace que no exista en el árbol actual.
+
+### 4.5 Puesta en marcha y configuración
+*   **Desarrollo:** el backend usa SQLite local (`DataBase.sqlite`) y carga
+    automáticamente `backend/.env` mediante `dotenv`; se deben aplicar las
+    migraciones antes de `npm run dev`. El frontend usa `frontend-halla/.env.local`
+    y `VITE_API_URL` para localizar la API.
+*   **Producción:** el backend debe ejecutarse compilado con `npm start`,
+    PostgreSQL y TLS validado; el frontend se construye con Vite y se publica
+    como contenido estático desde `dist/`. Las credenciales, secretos JWT,
+    certificados y rutas de almacenamiento deben inyectarse fuera del
+    repositorio.
+*   **Operación:** `FRONTEND_URL` debe coincidir con el origen público del
+    frontend. `/health` y `/ready` son los endpoints de comprobación. Swagger
+    sólo está disponible fuera de producción.
 
 ## 5. Backend: Cambios de Esquema (Análisis Rápido)
 

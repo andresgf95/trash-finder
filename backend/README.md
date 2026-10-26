@@ -1,147 +1,131 @@
-# Trash Finder - Backend API
+# HALLA Backend
 
-Backend API para a aplicación comunitaria **Trash Finder** de localización e compartición de obxectos abandonados.
+API HTTP de HALLA, construida con Node.js, Express, TypeScript, Sequelize y
+JWT. El backend se ejecuta como un proceso independiente del frontend.
 
-## 🚀 Inicio Rápido
+## Requisitos
 
-### Prerrequisitos
-- Node.js 20+
-- npm 9+
+- Node.js 20 o superior.
+- npm 9 o superior.
+- SQLite para desarrollo y pruebas.
+- PostgreSQL 14 o superior recomendado para producción.
 
-### Instalación
+## Desarrollo local
+
 ```bash
 cd backend
-npm install
+npm ci
 cp .env.example .env
-# Edita .env con tus valores
+```
+
+Edita `.env` y define al menos:
+
+```dotenv
+NODE_ENV=development
+PORT=3000
+API_PREFIX=/api/v1
+DB_DIALECT=sqlite
+DB_STORAGE=./DataBase.sqlite
+JWT_ACCESS_SECRET=una-clave-local-de-al-menos-32-caracteres
+JWT_REFRESH_SECRET=otra-clave-local-de-al-menos-32-caracteres
+FRONTEND_URL=http://localhost:5173
+```
+
+`src/config/env.ts` carga automáticamente este archivo antes de validar las
+variables. Inicializa la base de datos y arranca el servidor:
+
+```bash
+npm run db:migrate
 npm run dev
 ```
 
-El servidor arrancará en `http://localhost:3000`
+El servidor queda disponible en `http://localhost:3000`. Si se modifica
+`PORT`, hay que reflejarlo en `FRONTEND_URL` y en `VITE_API_URL` del frontend.
 
-## 📁 Estructura del Proyecto
-
-```
-src/
-├── config/         # Configuración (env, DB, CORS)
-├── controllers/    # Controladores HTTP (capa de presentación)
-├── middlewares/    # Middlewares Express
-├── models/         # Modelos Sequelize
-├── repositories/   # Capa de acceso a datos
-├── routes/         # Definición de rutas
-├── services/       # Lógica de negocio
-├── tasks/          # Tareas programadas (cron)
-├── utils/          # Utilidades compartidas
-├── app.ts          # Configuración Express
-└── server.ts       # Punto de entrada
-```
-
-## 🛠 Scripts Disponibles
-
-| Script | Descripción |
-|--------|-------------|
-| `npm run dev` | Servidor desarrollo con hot-reload (tsx) |
-| `npm run build` | Compilar TypeScript a `dist/` |
-| `npm start` | Ejecutar versión compilada |
-| `npm test` | Ejecutar tests (Jest) |
-| `npm run test:watch` | Tests en modo watch |
-| `npm run test:coverage` | Tests con cobertura |
-| `npm run lint` | Linting con ESLint |
-| `npm run lint:fix` | Linting + auto-fix |
-| `npm run db:migrate` | Ejecutar migraciones |
-| `npm run db:seed` | Poblar BD con datos de prueba |
-
-## 🔧 Variables de Entorno
-
-Ver `.env.example` para la lista completa. Las principales:
-
-| Variable | Descripción | Default |
-|----------|-------------|---------|
-| `NODE_ENV` | Entorno | `development` |
-| `PORT` | Puerto servidor | `3000` |
-| `DB_DIALECT` | Dialecto BD | `sqlite` |
-| `DB_STORAGE` | Archivo SQLite | `./DataBase.sqlite` |
-| `JWT_ACCESS_SECRET` | Secreto access token | **requerido** |
-| `JWT_REFRESH_SECRET` | Secreto refresh token | **requerido** |
-| `UPLOAD_DIR` | Directorio subidas | `./storage/uploads` |
-
-## 📡 Endpoints API
-
-### Autenticación
-- `POST /api/v1/auth/register` - Registro
-- `POST /api/v1/auth/login` - Login
-- `POST /api/v1/auth/refresh` - Renovar access token
-- `POST /api/v1/auth/logout` - Logout (revoca refresh token)
-
-### Objetos
-- `GET /api/v1/objects` - Feed con cursor pagination
-- `GET /api/v1/objects/:id` - Detalle objeto
-- `POST /api/v1/objects` - Crear objeto (auth)
-- `PUT /api/v1/objects/:id` - Actualizar objeto (auth, owner)
-- `DELETE /api/v1/objects/:id` - Eliminar objeto (auth, owner)
-
-### Archivos
-- `POST /api/v1/files/upload` - Subir imágenes (auth, max 5, 10MB)
-- `GET /api/v1/files/:id` - Servir archivo
-
-### Usuario/Perfil
-- `GET /api/v1/users/me` - Perfil usuario actual (auth)
-- `PUT /api/v1/users/me` - Actualizar perfil (auth)
-- `GET /api/v1/userProfile` - Preferencias (auth)
-- `PUT /api/v1/userProfile` - Actualizar preferencias (auth)
-
-### Lista de Guardados
-- `GET /api/v1/savedList` - Obxectos gardados (auth)
-- `POST /api/v1/savedList/:objectId` - Gardar obxecto (auth)
-- `DELETE /api/v1/savedList/:objectId` - Eliminar de gardados (auth)
-
-## 🔐 Autenticación
-
-Usa **JWT** con estrategia access/refresh token:
-
-- **Access Token**: 15 min, en header `Authorization: Bearer <token>`
-- **Refresh Token**: 7 días, en body o cookie httpOnly, almacenado en BD (`refresh_tokens`)
-
-## 🗄 Base de Datos
-
-### Modelos Principales
-- `User` - Usuarios
-- `UserProfile` - Perfil (tema, imagen, personalización)
-- `Object` - Obxectos abandonados
-- `Location` - Ubicación (lat/lng + descripción)
-- `File` - Metadatos de imágenes
-- `SavedList` - Lista de guardados por usuario
-- `SavedListObject` - Tabla intermedia N:M
-
-### Migraciones
-```bash
-npm run db:migrate
-```
-
-## 🧪 Tests
+Para datos de demostración:
 
 ```bash
-npm test              # Todos los tests
-npm run test:watch    # Modo watch
-npm run test:coverage # Con cobertura
+npm run db:seed
 ```
 
-## 📝 Convenciones
+El seed borra los datos existentes en `development`. No lo ejecutes contra
+producción.
 
-- **Código**: Inglés (modelos, variables, funciones)
-- **API Responses**: Gallego (mensajes de usuario)
-- **Base de datos**: snake_case, `underscored: true`
-- **Soft delete**: `paranoid: true` en todas las tablas principales
+## Producción
 
-## 📦 Despliegue
+Compila el backend y configura las variables mediante el gestor de secretos o
+el entorno del proceso, nunca mediante un archivo versionado:
 
 ```bash
+npm ci
 npm run build
-NODE_ENV=production npm start
+npm run db:migrate
+npm start
 ```
 
-Para producción usar PostgreSQL:
-```env
+Configuración mínima recomendada:
+
+```dotenv
+NODE_ENV=production
+PORT=3000
+API_PREFIX=/api/v1
 DB_DIALECT=postgres
-DB_URL=postgres://user:pass@host:5432/dbname
+DB_URL=postgres://usuario:contraseña@host:5432/halla
+DB_SSL_CA=/ruta/a/provider-ca.pem
+JWT_ACCESS_SECRET=<secreto-aleatorio-de-32-caracteres-o-mas>
+JWT_REFRESH_SECRET=<secreto-aleatorio-de-32-caracteres-o-mas>
+FRONTEND_URL=https://app.example.com
+UPLOAD_DIR=/var/lib/halla/uploads
+STORAGE_DRIVER=local
+LOG_LEVEL=info
+```
+
+También se puede configurar PostgreSQL mediante `DB_HOST`, `DB_PORT`, `DB_NAME`,
+`DB_USER` y `DB_PASSWORD` en lugar de `DB_URL`. En producción Sequelize exige
+TLS validado; usa `DB_SSL_CA` cuando el proveedor entregue una CA propia.
+
+El proceso inicia las tareas periódicas de limpieza de refresh tokens y
+reservas de trueques. Usa un supervisor de procesos y evita ejecutar varias
+réplicas con las tareas activas sin una estrategia de coordinación.
+
+## Scripts
+
+| Script | Uso |
+| --- | --- |
+| `npm run dev` | Servidor de desarrollo con hot reload |
+| `npm run build` | Compilar TypeScript en `dist/` |
+| `npm start` | Ejecutar `dist/server.js` |
+| `npm test` | Ejecutar pruebas Jest |
+| `npm run test:coverage` | Ejecutar pruebas con cobertura |
+| `npm run lint` | Ejecutar ESLint |
+| `npm run db:migrate` | Aplicar migraciones pendientes |
+| `npm run db:migrate:status` | Consultar migraciones |
+| `npm run db:migrate:down` | Revertir la última migración |
+| `npm run db:seed` | Crear datos de prueba; sólo desarrollo |
+| `npm run impact:materialize` | Materializar métricas de impacto |
+
+## Salud y documentación
+
+- `GET /api/v1/health`: liveness y uptime del proceso.
+- `GET /api/v1/ready`: conexión disponible con la base de datos.
+- `/api/v1/docs`: Swagger en development/test.
+- `/api/v1/docs.json`: especificación OpenAPI en development/test.
+
+Swagger no se expone con `NODE_ENV=production`.
+
+## Estructura
+
+```text
+src/
+├── config/         # Entorno, base de datos, CORS y Swagger
+├── controllers/    # Adaptadores HTTP
+├── middlewares/    # Auth, validación, uploads y errores
+├── models/         # Modelos Sequelize
+├── repositories/   # Acceso a datos
+├── routes/         # Rutas HTTP
+├── services/       # Lógica de negocio
+├── tasks/          # Tareas periódicas
+├── utils/          # JWT, migraciones y utilidades
+├── app.ts          # Aplicación Express
+└── server.ts       # Arranque del proceso
 ```
