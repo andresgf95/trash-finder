@@ -17,7 +17,7 @@ export function FeedFilters({ onMapToggle, showMap, onSearch }: FeedFiltersProps
   }
 
   return (
-    <div className="px-4 py-3">
+    <div className="container py-4">
       <div className="flex flex-col items-center justify-between gap-3 sm:flex-row">
         <form onSubmit={handleSearch} className="relative w-full max-w-md flex-1">
           <input
@@ -25,7 +25,7 @@ export function FeedFilters({ onMapToggle, showMap, onSearch }: FeedFiltersProps
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Buscar objetos, materiales, lugares..."
-            className="w-full rounded-xl border border-gray-200 bg-gray-50 py-2.5 pl-10 pr-4 text-text-primary placeholder:text-text-secondary focus:border-transparent focus:outline-none focus:ring-2 focus:ring-primary-500"
+            className="input pl-10"
           />
           <svg className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-text-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -33,17 +33,17 @@ export function FeedFilters({ onMapToggle, showMap, onSearch }: FeedFiltersProps
         </form>
 
         <div className="hidden flex-wrap gap-2 md:flex">
-          <FilterChip label="Cerca de mí" icon={<FiMapPin className="h-3.5 w-3.5" />} />
+          <FilterChip label="Cerca de mí" icon={<FiMapPin className="h-3.5 w-3.5" />} color="bg-primary-100 text-primary-700" />
           <FilterChip label="Donaciones" color="bg-blue-100 text-blue-700" />
-          <FilterChip label="Trueques" color="bg-orange-100 text-orange-700" />
+          <FilterChip label="Trueques" color="bg-secondary-100 text-secondary-700" />
           <FilterChip label="Empresas" color="bg-purple-100 text-purple-700" />
-          <FilterChip label="Gratis" color="bg-green-100 text-green-700" />
+          <FilterChip label="Gratis" color="bg-lime text-ink" />
         </div>
 
         <div className="flex items-center gap-2">
           <button
             onClick={() => onMapToggle(!showMap)}
-            className={`btn-secondary ${showMap ? 'bg-primary-700 text-white' : ''}`}
+            className={`btn-secondary ${showMap ? 'border-primary-700 bg-primary-700 text-white' : ''}`}
           >
             <FiMap className="h-5 w-5" />
             <span className="hidden sm:inline">Mapa</span>
@@ -56,13 +56,13 @@ export function FeedFilters({ onMapToggle, showMap, onSearch }: FeedFiltersProps
       </div>
 
       {showFilters && (
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="mt-3 flex flex-wrap gap-2 rounded-2xl bg-white p-3 shadow-soft">
           <input
             type="text"
             placeholder="Radio (km)"
-            className="min-w-[200px] flex-1 rounded-xl border border-gray-200 bg-gray-50 px-4 py-2.5 text-text-primary placeholder:text-text-secondary focus:outline-none focus:ring-2 focus:ring-primary-500"
+            className="input min-w-[200px] flex-1"
           />
-          <select className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-2.5 text-text-primary focus:outline-none focus:ring-2 focus:ring-primary-500">
+          <select className="input sm:max-w-xs">
             <option value="">Todas las categorías</option>
             <option value="furniture">Muebles</option>
             <option value="electronics">Electrónicos</option>
@@ -70,7 +70,7 @@ export function FeedFilters({ onMapToggle, showMap, onSearch }: FeedFiltersProps
             <option value="clothing">Ropa</option>
             <option value="materials">Materiales</option>
           </select>
-          <select className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-2.5 text-text-primary focus:outline-none focus:ring-2 focus:ring-primary-500">
+          <select className="input sm:max-w-xs">
             <option value="">Cualquier estado</option>
             <option value="new">Nuevo</option>
             <option value="good">Bueno</option>

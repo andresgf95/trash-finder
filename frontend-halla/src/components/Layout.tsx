@@ -1,7 +1,7 @@
 import { Outlet, NavLink } from 'react-router-dom'
 import { useAuth } from '../providers/AuthProvider'
-import { FiMenu, FiX } from 'react-icons/fi'
-import { useState } from 'react'
+import { FiBell, FiCompass, FiHeart, FiMenu, FiPlus, FiSearch, FiX } from 'react-icons/fi'
+import { useState, type ReactNode } from 'react'
 import { useTheme } from '../providers/ThemeProvider'
 
 export function Layout() {
@@ -11,78 +11,69 @@ export function Layout() {
   const [userMenuOpen, setUserMenuOpen] = useState(false)
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
-      {/* Header */}
-      <header className="fixed top-0 left-0 right-0 z-40 bg-surface/95 backdrop-blur-sm border-b border-gray-100">
-        <div className="container mx-auto px-4">
-          <div className="flex items-center justify-between h-16">
-            {/* Logo */}
-            <NavLink to="/" className="flex items-center gap-2 text-xl font-bold text-primary-700">
-              <span className="text-2xl">🔍</span>
-              <span className="font-bold">HALLA</span>
+    <div className="min-h-screen bg-background text-ink">
+      <header className="fixed inset-x-0 top-0 z-40 border-b border-[#e5e9e3]/80 bg-cream/90 backdrop-blur-xl">
+        <div className="container">
+          <div className="flex h-[4.5rem] items-center justify-between gap-4">
+            <NavLink to="/" className="flex items-center gap-2.5" aria-label="HALLA, inicio">
+              <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-lime text-xl font-black text-ink">H</span>
+              <span className="display-font text-xl font-bold tracking-tight text-ink">HALLA<span className="text-primary-700">.</span></span>
             </NavLink>
 
             {/* Desktop Navigation */}
-            <nav className="hidden md:flex items-center gap-6">
-              <NavLink to="/" className="text-text-secondary hover:text-primary-700 transition-colors font-medium">
-                Inicio
-              </NavLink>
-              <NavLink to="/search" className="text-text-secondary hover:text-primary-700 transition-colors font-medium">
-                Buscar
-              </NavLink>
-              <NavLink to="/saved" className="text-text-secondary hover:text-primary-700 transition-colors font-medium">
-                Guardados
-              </NavLink>
-              <NavLink to="/swaps" className="text-text-secondary hover:text-primary-700 transition-colors font-medium">
-                Trueques
-              </NavLink>
-              <NavLink to="/impact" className="text-text-secondary hover:text-primary-700 transition-colors font-medium">
-                Impacto
-              </NavLink>
-              <NavLink to="/notifications" className="text-text-secondary hover:text-primary-700 transition-colors font-medium">
-                Avisos
-              </NavLink>
+            <nav className="hidden items-center gap-1 md:flex">
+              <NavItem to="/" label="Cerca" icon={<FiCompass />} />
+              <NavItem to="/search" label="Explorar" icon={<FiSearch />} />
+              <NavItem to="/swaps" label="Trueques" icon={<FiHeart />} />
+              <NavItem to="/impact" label="Impacto" icon={<span>✦</span>} />
             </nav>
 
             {/* Actions */}
             <div className="flex items-center gap-3">
               {/* Theme Toggle */}
+              <NavLink to="/create" className="btn-primary hidden sm:inline-flex">
+                <FiPlus />
+                Publicar algo
+              </NavLink>
+              <NavLink to="/notifications" className="relative rounded-2xl p-2.5 text-text-secondary transition-colors hover:bg-white hover:text-primary-700" aria-label="Avisos">
+                <FiBell size={20} />
+              </NavLink>
               <button
                 onClick={toggleTheme}
-                className="p-2 rounded-xl text-text-secondary hover:text-primary-700 hover:bg-gray-100 transition-colors"
+                className="rounded-2xl p-2.5 text-text-secondary transition-colors hover:bg-white hover:text-primary-700"
                 aria-label="Cambiar tema"
               >
-                {theme === 'dark' ? '☀️' : '🌙'}
+                {theme === 'dark' ? '☀️' : '◐'}
               </button>
 
               {/* User Menu */}
               <div className="relative">
                 <button
                   onClick={() => setUserMenuOpen(!userMenuOpen)}
-                  className="flex items-center gap-2 p-2 rounded-xl text-text-secondary hover:bg-gray-100 transition-colors"
+                  className="flex items-center gap-2 rounded-2xl p-1.5 text-text-secondary transition-colors hover:bg-white"
                 >
-                  <div className="w-8 h-8 rounded-full bg-primary-100 flex items-center justify-center text-primary-700 font-medium">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-700 font-bold text-lime">
                     {user?.userName?.[0]?.toUpperCase() || 'U'}
                   </div>
-                  <span className="hidden sm:block font-medium">{user?.userName}</span>
+                  <span className="hidden max-w-28 truncate text-sm font-bold text-ink sm:block">{user?.userName}</span>
                 </button>
 
                 {userMenuOpen && (
-                  <div className="absolute right-0 mt-2 w-48 bg-surface rounded-xl shadow-lg border border-gray-100 py-1 z-50 animate-in slide-up">
-                    <div className="px-4 py-2 border-b border-gray-100">
-                      <p className="font-medium text-text-primary">{user?.userName}</p>
+                  <div className="absolute right-0 z-50 mt-2 w-56 animate-in rounded-2xl border border-[#e5e9e3] bg-white py-2 shadow-card-hover">
+                    <div className="border-b border-[#e5e9e3] px-4 py-3">
+                      <p className="font-bold text-ink">{user?.userName}</p>
                       <p className="text-sm text-text-secondary">{user?.email}</p>
                     </div>
-                    <NavLink to="/profile" className="block px-4 py-2 text-text-primary hover:bg-gray-50" onClick={() => setUserMenuOpen(false)}>
+                    <NavLink to="/profile" className="block px-4 py-2 text-sm font-semibold text-ink hover:bg-cream" onClick={() => setUserMenuOpen(false)}>
                       Mi perfil
                     </NavLink>
-                    <NavLink to="/saved" className="block px-4 py-2 text-text-primary hover:bg-gray-50" onClick={() => setUserMenuOpen(false)}>
+                    <NavLink to="/saved" className="block px-4 py-2 text-sm font-semibold text-ink hover:bg-cream" onClick={() => setUserMenuOpen(false)}>
                       Mis guardados
                     </NavLink>
-                    <hr className="my-1 border-gray-100" />
+                    <hr className="my-1 border-[#e5e9e3]" />
                     <button
                       onClick={() => logout()}
-                      className="w-full text-left px-4 py-2 text-error-600 hover:bg-red-50"
+                      className="w-full px-4 py-2 text-left text-sm font-semibold text-error hover:bg-red-50"
                     >
                       Cerrar sesión
                     </button>
@@ -93,7 +84,7 @@ export function Layout() {
               {/* Mobile menu button */}
               <button
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="md:hidden p-2 rounded-xl text-text-secondary hover:bg-gray-100 transition-colors"
+                className="rounded-2xl p-2.5 text-text-secondary transition-colors hover:bg-white md:hidden"
                 aria-label="Menú"
               >
                 {mobileMenuOpen ? <FiX size={24} /> : <FiMenu size={24} />}
@@ -104,27 +95,27 @@ export function Layout() {
 
         {/* Mobile Menu */}
         {mobileMenuOpen && (
-          <div className="md:hidden bg-surface border-t border-gray-100 px-4 py-4 animate-in slide-up">
-            <NavLink to="/" className="block py-2 text-text-primary hover:bg-gray-50 rounded-xl" onClick={() => setMobileMenuOpen(false)}>
+          <div className="animate-in border-t border-[#e5e9e3] bg-cream px-4 py-4 md:hidden">
+            <NavLink to="/" className="block rounded-xl py-2 text-sm font-semibold text-ink hover:bg-white" onClick={() => setMobileMenuOpen(false)}>
               Inicio
             </NavLink>
-            <NavLink to="/search" className="block py-2 text-text-primary hover:bg-gray-50 rounded-xl" onClick={() => setMobileMenuOpen(false)}>
+            <NavLink to="/search" className="block rounded-xl py-2 text-sm font-semibold text-ink hover:bg-white" onClick={() => setMobileMenuOpen(false)}>
               Buscar
             </NavLink>
-            <NavLink to="/saved" className="block py-2 text-text-primary hover:bg-gray-50 rounded-xl" onClick={() => setMobileMenuOpen(false)}>
+            <NavLink to="/saved" className="block rounded-xl py-2 text-sm font-semibold text-ink hover:bg-white" onClick={() => setMobileMenuOpen(false)}>
               Guardados
             </NavLink>
-            <NavLink to="/swaps" className="block py-2 text-text-primary hover:bg-gray-50 rounded-xl" onClick={() => setMobileMenuOpen(false)}>
+            <NavLink to="/swaps" className="block rounded-xl py-2 text-sm font-semibold text-ink hover:bg-white" onClick={() => setMobileMenuOpen(false)}>
               Trueques
             </NavLink>
-            <NavLink to="/impact" className="block py-2 text-text-primary hover:bg-gray-50 rounded-xl" onClick={() => setMobileMenuOpen(false)}>
+            <NavLink to="/impact" className="block rounded-xl py-2 text-sm font-semibold text-ink hover:bg-white" onClick={() => setMobileMenuOpen(false)}>
               Impacto
             </NavLink>
-            <NavLink to="/notifications" className="block py-2 text-text-primary hover:bg-gray-50 rounded-xl" onClick={() => setMobileMenuOpen(false)}>
+            <NavLink to="/notifications" className="block rounded-xl py-2 text-sm font-semibold text-ink hover:bg-white" onClick={() => setMobileMenuOpen(false)}>
               Avisos
             </NavLink>
-            <hr className="my-2 border-gray-100" />
-            <NavLink to="/create" className="block py-2 text-primary-700 hover:bg-primary-50 rounded-xl font-medium text-center" onClick={() => setMobileMenuOpen(false)}>
+            <hr className="my-2 border-[#e5e9e3]" />
+            <NavLink to="/create" className="btn-primary w-full" onClick={() => setMobileMenuOpen(false)}>
               + Publicar objeto
             </NavLink>
           </div>
@@ -133,21 +124,55 @@ export function Layout() {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 pt-20 pb-24">
+      <main className="flex-1 pb-24 pt-[4.5rem]">
         <Outlet />
       </main>
 
-      {/* FAB - Mobile only */}
-      <a
-        href="/create"
-        className="btn-fab md:hidden animate-in slide-up"
-        aria-label="Publicar objeto"
-      >
-        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-        </svg>
-      </a>
+      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-[#e5e9e3] bg-cream/95 px-3 py-2 backdrop-blur-xl md:hidden">
+        <div className="mx-auto grid max-w-md grid-cols-5 items-center">
+          <MobileNavItem to="/" label="Cerca" icon={<FiCompass />} />
+          <MobileNavItem to="/search" label="Explorar" icon={<FiSearch />} />
+          <NavLink to="/create" className="mx-auto -mt-7 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-700 text-lime shadow-fab" aria-label="Publicar algo">
+            <FiPlus size={24} />
+          </NavLink>
+          <MobileNavItem to="/swaps" label="Trueques" icon={<FiHeart />} />
+          <MobileNavItem to="/profile" label="Perfil" icon={<span>◎</span>} />
+        </div>
+      </nav>
+
     </div>
+  )
+}
+
+function NavItem({ to, label, icon }: { to: string; label: string; icon: ReactNode }) {
+  return (
+    <NavLink
+      to={to}
+      className={({ isActive }) =>
+        `flex items-center gap-2 rounded-2xl px-3.5 py-2.5 text-sm font-bold transition-colors ${
+          isActive ? 'bg-white text-primary-700 shadow-soft' : 'text-text-secondary hover:bg-white/70 hover:text-ink'
+        }`
+      }
+    >
+      <span className="text-base">{icon}</span>
+      {label}
+    </NavLink>
+  )
+}
+
+function MobileNavItem({ to, label, icon }: { to: string; label: string; icon: ReactNode }) {
+  return (
+    <NavLink
+      to={to}
+      className={({ isActive }) =>
+        `flex flex-col items-center gap-1 py-1 text-[10px] font-bold ${
+          isActive ? 'text-primary-700' : 'text-text-secondary'
+        }`
+      }
+    >
+      <span className="text-lg">{icon}</span>
+      {label}
+    </NavLink>
   )
 }
 
