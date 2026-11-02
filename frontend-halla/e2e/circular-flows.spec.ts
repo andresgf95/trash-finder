@@ -186,6 +186,87 @@ test.describe('circular flows', () => {
     await expect(page.getByText('Trueque aceptado')).toBeVisible()
   })
 
+  test('rejects, cancels and confirms swap actions', async ({ page }) => {
+    await seedAuthenticatedSession(page)
+    const swaps = [
+      {
+        id: 11,
+        offeredObjectId: 42,
+        wantedObjectId: 43,
+        wantedDescription: null,
+        wantedTags: null,
+        status: 'pending',
+        proposedAt: '2026-11-02T20:00:00.000Z',
+      },
+      {
+        id: 12,
+        offeredObjectId: 44,
+        wantedObjectId: 45,
+        wantedDescription: null,
+        wantedTags: null,
+        status: 'pending',
+        proposedAt: '2026-11-02T20:00:00.000Z',
+      },
+      {
+        id: 13,
+        offeredObjectId: 46,
+        wantedObjectId: 47,
+        wantedDescription: null,
+        wantedTags: null,
+        status: 'accepted',
+        proposedAt: '2026-11-02T20:00:00.000Z',
+      },
+    ]
+
+    await page.route('**/api/v1/auth/me', async route => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ success: true, data: { user } }),
+      })
+    })
+    await page.route('**/api/v1/swaps/my*', async route => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ success: true, data: { swaps, nextCursor: null, hasMore: false } }),
+      })
+    })
+    await page.route('**/api/v1/swaps/metrics', async route => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          success: true,
+          data: { completed: 1, accepted: 2, completionRate: 0.5 },
+        }),
+      })
+    })
+    await page.route(/\/api\/v1\/swaps\/\d+\/(reject|cancel|complete)$/, async route => {
+      const match = route.request().url().match(/swaps\/(\d+)\/(reject|cancel|complete)$/)
+      const [, id, action] = match ?? []
+      const swap = swaps.find(item => item.id === Number(id))
+      expect(swap).toBeDefined()
+      swap!.status = action === 'reject' ? 'rejected' : action === 'cancel' ? 'cancelled' : 'completed'
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ success: true, data: { swap } }),
+      })
+    })
+
+    await page.goto('/swaps')
+    await expect(page.getByText('Trueque #11')).toBeVisible()
+    await page.getByRole('button', { name: 'Rechazar' }).first().click()
+    await expect(page.getByText('Trueque rechazado')).toBeVisible()
+
+    await page.getByRole('button', { name: 'Cancelar' }).first().click()
+    await expect(page.getByText('Trueque cancelado')).toBeVisible()
+
+    await page.getByRole('button', { name: 'Marcar como completado' }).click()
+    await expect(page.getByText('Trueque completado')).toBeVisible()
+  })
+
   test('publishes an object through the guided flow', async ({ page }) => {
     await seedAuthenticatedSession(page)
     await page.route('**/api/v1/auth/me', async route => {

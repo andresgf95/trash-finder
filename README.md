@@ -376,8 +376,9 @@ true`) y configurar `DB_SSL_CA` cuando el proveedor lo requiera.
 
 El siguiente bloque de trabajo recomendado, por orden, es:
 
-1. Ampliar las pruebas end-to-end del frontend a guardados y flujo de trueque;
-   ya están cubiertos navegación, autenticación, feed y publicación guiada.
+1. Mantener y ampliar las pruebas end-to-end del frontend cuando se incorporen
+   nuevos flujos; ya están cubiertos navegación, autenticación, feed,
+   publicación, guardados y acciones principales de trueques.
 2. Reducir advertencias de lint de alto valor sin desactivar reglas globales.
 3. Preparar staging con PostgreSQL, almacenamiento persistente, HTTPS,
    observabilidad y un único scheduler activo.

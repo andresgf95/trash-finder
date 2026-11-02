@@ -101,8 +101,9 @@ Antes de cambiar código:
 
 Orden recomendado:
 
-1. Ampliar la suite E2E a guardados y trueques; ya cubre navegación pública,
-   autenticación, protección de rutas, feed y publicación guiada.
+1. Mantener y ampliar la suite E2E cuando se incorporen nuevos flujos; ya cubre
+   navegación pública, autenticación, protección de rutas, feed, publicación,
+   guardados y acciones principales de trueques.
 2. Limpieza de warnings de lint de alto valor.
 3. Staging con PostgreSQL, TLS, almacenamiento persistente y observabilidad.
 4. Revisión compatible de vulnerabilidades runtime.

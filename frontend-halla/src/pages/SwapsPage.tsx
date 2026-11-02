@@ -44,9 +44,9 @@ export function SwapsPage() {
   const runAction = async (action: Promise<unknown>, successMessage: string) => {
     try {
       setSelectedAction(null)
-      const result = await action as { swap?: SwapRecord }
+      const result = await action as { swap?: SwapRecord } | undefined
       if (
-        result.swap?.status === 'accepted' &&
+        result?.swap?.status === 'accepted' &&
         (result.swap.proposerConfirmedAt || result.swap.receiverConfirmedAt) &&
         !(result.swap.proposerConfirmedAt && result.swap.receiverConfirmedAt)
       ) {
