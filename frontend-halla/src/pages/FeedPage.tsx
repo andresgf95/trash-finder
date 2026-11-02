@@ -2,6 +2,7 @@ import { useFeed } from '../api/hooks'
 import { ObjectCard } from '../components/ObjectCard'
 import { FeedFilters } from '../components/FeedFilters'
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import type { ObjectFeedItem } from '../types/api'
 import { FiMapPin, FiPlus, FiStar } from 'react-icons/fi'
 
@@ -53,10 +54,10 @@ export function FeedPage() {
               Descubre, comparte e intercambia objetos que todavía tienen mucho que aportar.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
-              <a href="/create" className="btn rounded-2xl bg-lime text-ink hover:bg-white">
+              <Link to="/create" className="btn rounded-2xl bg-lime text-ink hover:bg-white">
                 <FiPlus />
                 Publicar algo
-              </a>
+              </Link>
               <span className="inline-flex items-center gap-2 rounded-2xl border border-white/15 px-4 py-3 text-sm font-semibold text-white/80">
                 <FiMapPin />
                 Cerca de tu zona
@@ -73,7 +74,7 @@ export function FeedPage() {
       {/* Feed o Mapa */}
       {showMap ? (
         <div className="h-[calc(100vh-140px)]">
-          <MapView objects={objects} />
+          <MapView objects={objects} onList={() => setShowMap(false)} />
         </div>
       ) : (
         <div className="container py-8">
@@ -126,19 +127,19 @@ function EmptyState() {
       <p className="mx-auto mb-6 max-w-md text-text-secondary">
         No encontramos objetos cerca de ti. ¡Sé el primero en publicar algo en tu zona!
       </p>
-      <a href="/create" className="btn-primary inline-flex">
+      <Link to="/create" className="btn-primary inline-flex">
         Publicar primer objeto
-      </a>
+      </Link>
     </div>
   )
 }
 
-function MapView({ objects: _objects }: { objects: ObjectFeedItem[] }) {
+function MapView({ objects: _objects, onList }: { objects: ObjectFeedItem[]; onList: () => void }) {
   return (
     <div className="h-full relative">
       <div id="map" className="h-full w-full" />
       <div className="absolute top-4 right-4 z-10">
-        <button className="btn-primary px-4 py-2">
+        <button className="btn-primary px-4 py-2" onClick={onList}>
           Lista
         </button>
       </div>

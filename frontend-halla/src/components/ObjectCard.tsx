@@ -2,6 +2,8 @@ import { NavLink } from 'react-router-dom'
 import { FiBriefcase, FiClock, FiGift, FiHeart, FiMapPin, FiRotateCcw, FiUser } from 'react-icons/fi'
 import { formatDistanceToNow } from 'date-fns'
 import { es } from 'date-fns/locale'
+import { toast } from 'sonner'
+import { useAddToSaved, useRemoveFromSaved } from '../api/hooks'
 import type { ObjectFeedItem } from '../types/api'
 
 interface ObjectCardProps {
@@ -16,10 +18,30 @@ const typeConfig = {
 }
 
 export function ObjectCard({ object }: ObjectCardProps) {
+  const addToSaved = useAddToSaved()
+  const removeFromSaved = useRemoveFromSaved()
   const config = typeConfig[object.type as keyof typeof typeConfig] || typeConfig.street_find
   const timeAgo = formatDistanceToNow(new Date(object.createdAt), { addSuffix: true, locale: es })
   const impactText = getImpactText(object)
   const image = object.images?.[0] || object.files?.[0]?.path
+  const isSaved = object.isSaved
+
+  const handleSave = async (event: React.MouseEvent<HTMLButtonElement>) => {
+    event.preventDefault()
+    event.stopPropagation()
+    try {
+      if (isSaved) {
+        await removeFromSaved.mutateAsync(object.id)
+        toast.success('Eliminado de guardados')
+      } else {
+        await addToSaved.mutateAsync(object.id)
+        toast.success('Guardado para después')
+      }
+    } catch (error) {
+      console.error(error)
+      toast.error('No se pudo actualizar tus guardados')
+    }
+  }
 
   return (
     <NavLink to={`/object/${object.id}`} className="card-hover group">
@@ -48,10 +70,11 @@ export function ObjectCard({ object }: ObjectCardProps) {
 
         <button
           className="absolute right-3 top-3 z-10 rounded-xl bg-white/90 p-2.5 text-text-secondary shadow-sm backdrop-blur-sm transition-colors hover:bg-white hover:text-primary-700"
-          onClick={(event) => event.preventDefault()}
-          aria-label="Guardar"
+          onClick={handleSave}
+          disabled={addToSaved.isPending || removeFromSaved.isPending}
+          aria-label={isSaved ? 'Quitar de guardados' : 'Guardar'}
         >
-          <FiHeart className="h-4 w-4" />
+          <FiHeart className={`h-4 w-4 ${isSaved ? 'fill-current text-primary-700' : ''}`} />
         </button>
 
         {impactText && (
