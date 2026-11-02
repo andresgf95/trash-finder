@@ -6,6 +6,11 @@ import { errorResponse } from '@utils/apiResponse';
 import type { Request, Response, NextFunction } from 'express';
 
 const env = getEnv();
+type AllowedMimeType = (typeof FILE_CONSTRAINTS.ALLOWED_MIME_TYPES)[number];
+
+function isAllowedMimeType(value: string): value is AllowedMimeType {
+  return FILE_CONSTRAINTS.ALLOWED_MIME_TYPES.some(mimeType => mimeType === value);
+}
 
 const diskStorage = multer.diskStorage({
   destination: (req, file, cb) => {
@@ -24,7 +29,7 @@ const fileFilter = (
   file: Express.Multer.File,
   cb: multer.FileFilterCallback
 ): void => {
-  if (!FILE_CONSTRAINTS.ALLOWED_MIME_TYPES.includes(file.mimetype as any)) {
+  if (!isAllowedMimeType(file.mimetype)) {
     cb(new Error('INVALID_FILE_TYPE'));
     return;
   }

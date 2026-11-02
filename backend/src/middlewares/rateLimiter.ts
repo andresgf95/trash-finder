@@ -1,4 +1,5 @@
 import rateLimit from 'express-rate-limit';
+import type { Request } from 'express';
 import { getEnv } from '@config/env';
 import { errorResponse } from '@utils/apiResponse';
 
@@ -57,7 +58,7 @@ export const refreshTokenRateLimiter = rateLimit({
 export function createRateLimiter(options: {
   windowMs: number;
   max: number;
-  keyGenerator?: (req: any) => string;
+  keyGenerator?: (req: Request) => string;
 }): ReturnType<typeof rateLimit> {
   return rateLimit({
     windowMs: options.windowMs,

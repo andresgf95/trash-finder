@@ -1,5 +1,6 @@
 import type { Request, Response, NextFunction } from 'express';
 import { ZodError } from 'zod';
+import { ValidationError as SequelizeValidationError } from 'sequelize';
 import { createResponse, errorResponse } from '@utils/apiResponse';
 import { getEnv } from '@config/env';
 import {
@@ -52,11 +53,8 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
     return;
   }
 
-  if (
-    error.name === 'SequelizeValidationError' ||
-    error.name === 'SequelizeUniqueConstraintError'
-  ) {
-    const details = (error as any).errors?.map((e: any) => ({
+  if (error instanceof SequelizeValidationError) {
+    const details = error.errors.map(e => ({
       field: e.path,
       message: e.message,
       type: e.type,
