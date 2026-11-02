@@ -4,6 +4,8 @@ import { useNavigate, Link } from 'react-router-dom'
 import { useForm, type UseFormRegisterReturn } from 'react-hook-form'
 import { FiArrowLeft, FiCheck, FiEye, FiEyeOff, FiLock, FiMail, FiUser } from 'react-icons/fi'
 import { useAuth } from '../providers/useAuth'
+import { getApiErrorMessage } from '../utils/apiError'
+import { toast } from 'sonner'
 
 interface RegisterForm {
   userName: string
@@ -27,7 +29,7 @@ export function RegisterPage() {
       await registerUser({ userName, email, password: value })
       navigate('/')
     } catch (error) {
-      console.error(error)
+      toast.error(getApiErrorMessage(error, 'No se pudo crear la cuenta. Revisa los datos e inténtalo de nuevo.'))
     } finally {
       setIsSubmitting(false)
     }

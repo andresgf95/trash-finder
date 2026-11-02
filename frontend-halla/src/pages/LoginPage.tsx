@@ -3,6 +3,8 @@ import { useNavigate, Link } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { FiArrowLeft, FiEye, FiEyeOff, FiLock, FiMail, FiStar } from 'react-icons/fi'
 import { useAuth } from '../providers/useAuth'
+import { getApiErrorMessage } from '../utils/apiError'
+import { toast } from 'sonner'
 
 interface LoginForm {
   email: string
@@ -22,7 +24,7 @@ export function LoginPage() {
       await login(data.email, data.password)
       navigate('/')
     } catch (error) {
-      console.error(error)
+      toast.error(getApiErrorMessage(error, 'No se pudo iniciar sesión. Revisa tus datos.'))
     } finally {
       setIsSubmitting(false)
     }
