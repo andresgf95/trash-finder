@@ -86,6 +86,10 @@
   .display-font {
     font-family: 'Space Grotesk', 'DM Sans', ui-sans-serif, sans-serif;
   }
+
+  .eyebrow {
+    @apply text-xs font-black uppercase tracking-[0.18em] text-primary-700;
+  }
 }
 
 @layer utilities {

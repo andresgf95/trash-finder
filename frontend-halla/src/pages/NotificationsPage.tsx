@@ -1,48 +1,50 @@
 import { Link } from 'react-router-dom'
 import { useMarkAllNotificationsRead, useMarkNotificationRead, useNotifications } from '../api/hooks'
+import { FiBell, FiCheck, FiChevronRight } from 'react-icons/fi'
 
 export function NotificationsPage() {
   const { data, isLoading, isError } = useNotifications()
   const markRead = useMarkNotificationRead()
   const markAllRead = useMarkAllNotificationsRead()
 
-  if (isLoading) return <div className="container mx-auto px-4 py-8">Cargando notificaciones...</div>
-  if (isError) return <div className="container mx-auto px-4 py-8 text-error-600">No se pudieron cargar las notificaciones.</div>
+  if (isLoading) return <div className="container py-8"><div className="h-8 w-48 animate-pulse rounded-xl bg-[#e5e9e3]" /><div className="mt-6 h-24 animate-pulse rounded-3xl bg-[#e5e9e3]" /></div>
+  if (isError) return <div className="container py-8"><div className="card p-8 text-center"><p className="font-bold text-ink">No se pudieron cargar los avisos.</p><Link to="/" className="btn-secondary mt-4 inline-flex">Volver al feed</Link></div></div>
 
   return (
-    <section className="container mx-auto max-w-3xl px-4 py-8">
+    <section className="container max-w-3xl py-8">
       <div className="flex items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-text-primary">Notificaciones</h1>
-          <p className="mt-2 text-text-secondary">{data?.unreadCount ?? 0} sin leer</p>
+          <p className="eyebrow">Mantente al día</p>
+          <h1 className="display-font mt-2 text-4xl font-bold text-ink">Avisos</h1>
+          <p className="mt-2 text-text-secondary"><strong className="text-primary-700">{data?.unreadCount ?? 0}</strong> sin leer</p>
         </div>
-        <button className="btn-secondary" onClick={() => markAllRead.mutate()} disabled={markAllRead.isPending}>
-          Marcar todo como leído
+        <button className="btn-secondary hidden sm:inline-flex" onClick={() => markAllRead.mutate()} disabled={markAllRead.isPending}>
+          <FiCheck /> Marcar todo
         </button>
       </div>
       <div className="mt-6 space-y-3">
         {(data?.notifications ?? []).map((notification) => (
           <button
             key={notification.id}
-            className={`card block w-full p-5 text-left ${notification.readAt ? 'opacity-70' : 'border-primary-200'}`}
+            className={`card group block w-full p-5 text-left transition-transform hover:-translate-y-0.5 ${notification.readAt ? 'opacity-70' : 'border-l-4 border-lime'}`}
             onClick={() => {
               if (!notification.readAt) markRead.mutate(notification.id)
             }}
           >
             <div className="flex items-start justify-between gap-3">
-              <p className="font-semibold text-text-primary">{notification.title}</p>
+              <div className="flex min-w-0 items-start gap-3"><span className={`rounded-2xl p-2.5 ${notification.readAt ? 'bg-cream text-text-secondary' : 'bg-lime text-primary-700'}`}><FiBell /></span><div className="min-w-0"><p className="font-bold text-ink">{notification.title}</p><p className="mt-2 text-sm text-text-secondary">{notification.message}</p></div></div>
               <span className="text-xs text-text-secondary">
                 {new Date(notification.createdAt).toLocaleDateString('es-ES')}
               </span>
             </div>
-            <p className="mt-2 text-sm text-text-secondary">{notification.message}</p>
+            <FiChevronRight className="ml-auto mt-3 text-text-secondary transition-transform group-hover:translate-x-1" />
           </button>
         ))}
         {(data?.notifications ?? []).length === 0 && (
-          <div className="card p-8 text-center text-text-secondary">No tienes notificaciones.</div>
+          <div className="card p-10 text-center"><div className="mx-auto flex h-14 w-14 items-center justify-center rounded-3xl bg-lime text-primary-700"><FiBell size={24} /></div><p className="mt-4 font-bold text-ink">Todo en calma</p><p className="mt-1 text-sm text-text-secondary">Aquí aparecerán las novedades de tus trueques.</p></div>
         )}
       </div>
-      <Link to="/" className="btn-secondary mt-6 inline-flex">Volver al feed</Link>
+      <button className="btn-secondary mt-6 sm:hidden" onClick={() => markAllRead.mutate()} disabled={markAllRead.isPending}><FiCheck /> Marcar todo como leído</button>
     </section>
   )
 }
