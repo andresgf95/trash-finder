@@ -45,7 +45,7 @@ function App() {
         <Route element={<Layout />}>
           <Route path="/" element={<FeedPage />} />
           <Route path="/search" element={<SearchPage />} />
-          <Route path="/saved" element={<SavedListPage />} />
+          <Route path="/saved" element={<PrivateRoute><SavedListPage /></PrivateRoute>} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/create" element={<PrivateRoute><CreateObjectPage /></PrivateRoute>} />
           <Route path="/object/:id" element={<ObjectDetailPage />} />

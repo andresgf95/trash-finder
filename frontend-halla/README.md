@@ -6,8 +6,8 @@ Query. Se desarrolla y compila de forma independiente del backend.
 **Estado actual:** frontend principal rediseñado con el sistema visual HALLA y
 conectado a los flujos B2C de feed, publicación, guardados, perfil, avisos,
 impacto, trueques y empresa. Las pantallas se cargan por ruta mediante code
-splitting y cuentan con una primera suite E2E de navegación, autenticación y
-protección de rutas.
+splitting y cuentan con una suite E2E de navegación, autenticación, feed,
+protección de rutas y publicación guiada.
 
 ## Requisitos
 
