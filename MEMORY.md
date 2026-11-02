@@ -70,8 +70,8 @@ http://localhost:5188
 
 Advertencias conocidas:
 
-- `ThemeProvider.tsx`: `only-export-components`.
-- `AuthProvider.tsx`: `only-export-components` y `set-state-in-effect`.
+- `AuthProvider.tsx`: `set-state-in-effect` durante la restauración asíncrona de
+  sesión.
 - `RegisterPage.tsx`: advertencia de compatibilidad de `react-hook-form`.
 - El bundle frontend supera 500 kB minificado y requiere code splitting si el
   rendimiento móvil se convierte en prioridad.

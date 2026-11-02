@@ -1,8 +1,8 @@
 import { Outlet, NavLink } from 'react-router-dom'
-import { useAuth } from '../providers/AuthProvider'
+import { useAuth } from '../providers/useAuth'
 import { FiBell, FiCompass, FiHeart, FiMenu, FiPlus, FiSearch, FiX } from 'react-icons/fi'
 import { useState, type ReactNode } from 'react'
-import { useTheme } from '../providers/ThemeProvider'
+import { useTheme } from '../providers/useTheme'
 
 export function Layout() {
   const { user, logout } = useAuth()

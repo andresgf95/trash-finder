@@ -1,4 +1,4 @@
-import { useAuth } from './providers/AuthProvider'
+import { useAuth } from './providers/useAuth'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { FeedPage } from './pages/FeedPage'
 import { LoginPage } from './pages/LoginPage'

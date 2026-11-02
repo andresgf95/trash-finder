@@ -1,34 +1,10 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { authApi, userApi } from '../api/endpoints'
+import { AuthContext, type ProfileUpdateData, type RegisterData } from './authContext'
 import type { AuthTokens, User } from '../types/api'
-
-interface RegisterData {
-  userName: string
-  email: string
-  password: string
-}
-
-interface ProfileUpdateData {
-  userName?: string
-  email?: string
-}
-
-interface AuthContextType {
-  user: User | null
-  tokens: AuthTokens | null
-  isLoading: boolean
-  isAuthenticated: boolean
-  login: (email: string, password: string) => Promise<void>
-  register: (data: RegisterData) => Promise<void>
-  logout: () => Promise<void>
-  refreshTokens: () => Promise<void>
-  updateProfile: (data: ProfileUpdateData) => Promise<void>
-}
 
 const TOKEN_STORAGE_KEY = 'auth_tokens'
 const USER_STORAGE_KEY = 'user'
-const AuthContext = createContext<AuthContextType | undefined>(undefined)
-
 function parseStoredValue<T>(key: string): T | null {
   const value = localStorage.getItem(key)
   if (!value) return null
@@ -161,12 +137,4 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       {children}
     </AuthContext.Provider>
   )
-}
-
-export function useAuth() {
-  const context = useContext(AuthContext)
-  if (!context) {
-    throw new Error('useAuth must be used within an AuthProvider')
-  }
-  return context
 }

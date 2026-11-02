@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useForm, type UseFormRegisterReturn } from 'react-hook-form'
 import { FiArrowLeft, FiCheck, FiEye, FiEyeOff, FiLock, FiMail, FiUser } from 'react-icons/fi'
-import { useAuth } from '../providers/AuthProvider'
+import { useAuth } from '../providers/useAuth'
 
 interface RegisterForm {
   userName: string

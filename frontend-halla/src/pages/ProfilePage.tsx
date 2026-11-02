@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { useAuth } from '../providers/AuthProvider'
+import { useAuth } from '../providers/useAuth'
 import { useUpdateNotificationPreferences } from '../api/hooks'
 import type { NotificationPreferences } from '../types/api'
 import { useState } from 'react'

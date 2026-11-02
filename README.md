@@ -41,10 +41,10 @@ El núcleo B2C y el dominio circular están implementados y validados:
 La última validación local produjo **202 pruebas correctas**, build correcto de
 backend y frontend, typecheck correcto en ambas aplicaciones y migraciones
 SQLite ejecutables desde una base limpia. El lint no presenta errores
-bloqueantes. Persisten advertencias no bloqueantes en `AuthProvider`,
-`ThemeProvider` y `RegisterPage`, además de vulnerabilidades transitivas del
-backend que requieren una actualización controlada y no un `npm audit fix
---force` automático.
+bloqueantes. Persisten dos advertencias no bloqueantes: restauración de sesión
+en `AuthProvider` y compatibilidad de `react-hook-form` en `RegisterPage`,
+además de vulnerabilidades transitivas del backend que requieren una
+actualización controlada y no un `npm audit fix --force` automático.
 
 ### Entregas recientes
 

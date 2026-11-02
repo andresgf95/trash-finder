@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { FiArrowLeft, FiEye, FiEyeOff, FiLock, FiMail, FiStar } from 'react-icons/fi'
-import { useAuth } from '../providers/AuthProvider'
+import { useAuth } from '../providers/useAuth'
 
 interface LoginForm {
   email: string

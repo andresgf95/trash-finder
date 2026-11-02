@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { FiArrowLeft, FiCamera, FiCheck, FiGift, FiMapPin, FiRotateCcw, FiSearch, FiStar } from 'react-icons/fi'
 import { toast } from 'sonner'
 import { useCreateObject } from '../api/hooks'
-import { useAuth } from '../providers/AuthProvider'
+import { useAuth } from '../providers/useAuth'
 import type { ObjectType } from '../types/api'
 
 const typeOptions: { value: ObjectType; label: string; description: string; icon: typeof FiGift }[] = [

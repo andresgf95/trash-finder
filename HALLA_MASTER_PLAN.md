@@ -118,8 +118,9 @@ Cualquier agente o desarrollador que asuma el proyecto debe proceder en este ord
 
 1. **Añadir pruebas E2E frontend:** cubrir login, feed, publicación, guardados y
    acciones principales de trueque contra una API de prueba.
-2. **Reducir deuda de lint:** priorizar `AuthProvider`, `ThemeProvider`,
-   `RegisterPage`, handlers async y tipos `any` de alto impacto.
+2. **Reducir deuda de lint:** resolver la restauración de sesión en
+   `AuthProvider`, evaluar la advertencia de `react-hook-form` en
+   `RegisterPage`, y continuar con handlers async y tipos `any` de alto impacto.
 3. **Preparar staging:** PostgreSQL con TLS, almacenamiento persistente,
    frontend estático con fallback SPA, CORS explícito y un único scheduler.
 4. **Revisar dependencias vulnerables:** actualizar runtime de forma controlada,
