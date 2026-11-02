@@ -6,7 +6,8 @@ Query. Se desarrolla y compila de forma independiente del backend.
 **Estado actual:** frontend principal rediseñado con el sistema visual HALLA y
 conectado a los flujos B2C de feed, publicación, guardados, perfil, avisos,
 impacto, trueques y empresa. Las pantallas se cargan por ruta mediante code
-splitting; el siguiente paso recomendado es añadir pruebas end-to-end.
+splitting y cuentan con una primera suite E2E de navegación, autenticación y
+protección de rutas.
 
 ## Requisitos
 
@@ -70,6 +71,7 @@ npm run preview
 | `npm run build` | Typecheck y build de producción |
 | `npm run preview` | Servir localmente el bundle generado |
 | `npm run lint` | Ejecutar Oxlint |
+| `npm run test:e2e` | Ejecutar pruebas E2E con Playwright |
 
 ## Estructura principal
 

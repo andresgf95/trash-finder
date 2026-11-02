@@ -99,7 +99,8 @@ Antes de cambiar código:
 
 Orden recomendado:
 
-1. Pruebas E2E de autenticación, feed, publicación, guardados y trueques.
+1. Ampliar la suite E2E a feed, publicación, guardados y trueques; ya cubre
+   navegación pública, autenticación y protección de rutas.
 2. Limpieza de warnings de lint de alto valor.
 3. Staging con PostgreSQL, TLS, almacenamiento persistente y observabilidad.
 4. Revisión compatible de vulnerabilidades runtime.
