@@ -45,6 +45,8 @@ npm run dev
 
 El servidor queda disponible en `http://localhost:3000`. Si se modifica
 `PORT`, hay que reflejarlo en `FRONTEND_URL` y en `VITE_API_URL` del frontend.
+`sqlite3` está declarado como dependencia de desarrollo porque sólo se usa
+para SQLite local y pruebas; producción debe utilizar PostgreSQL.
 
 Para datos de demostración:
 
@@ -69,6 +71,10 @@ npm run db:migrate
 npm start
 ```
 
+En la imagen final de producción se puede instalar con `npm ci --omit=dev`
+después de compilar en una etapa de build separada. El runtime de producción
+usa PostgreSQL y no necesita el driver SQLite.
+
 Configuración mínima recomendada:
 
 ```dotenv
@@ -90,10 +96,12 @@ También se puede configurar PostgreSQL mediante `DB_HOST`, `DB_PORT`, `DB_NAME`
 TLS validado; usa `DB_SSL_CA` cuando el proveedor entregue una CA propia.
 
 La auditoría runtime actual detecta dependencias transitivas y directas que
-requieren cambios mayores para corregirse completamente (`sqlite3`, `zod`,
-`uuid` y `bcrypt`, entre otras). No se ejecuta `npm audit fix --force` de forma
-automática: cada actualización debe probarse contra las migraciones, JWT,
-uploads y la suite completa antes de incorporarse.
+requieren cambios mayores para corregirse completamente (`zod`, `uuid`,
+`bcrypt` y paquetes transitivos, entre otras). `sqlite3` queda fuera del
+runtime de producción, pero debe mantenerse actualizado para el entorno de
+desarrollo. No se ejecuta `npm audit fix --force` de forma automática: cada
+actualización debe probarse contra las migraciones, JWT, uploads y la suite
+completa antes de incorporarse.
 
 El proceso inicia las tareas periódicas de limpieza de refresh tokens y
 reservas de trueques. El proceso detiene esas tareas durante el apagado
