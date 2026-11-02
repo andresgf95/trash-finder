@@ -124,7 +124,7 @@ export function buildCursorWhereClause(
   return { [Op.or]: conditions };
 }
 
-export function applyCursorPagination<T>(options: CursorPaginationOptions = {}): {
+export function applyCursorPagination(options: CursorPaginationOptions = {}): {
   limit: number;
   where: WhereOptions | null;
   order: OrderItem[];

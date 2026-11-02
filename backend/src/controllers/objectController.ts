@@ -3,13 +3,6 @@ import type { AuthenticatedRequest } from '@middlewares/auth';
 import { asyncHandler } from '@middlewares/errorHandler';
 import { objectService } from '@services/objectService';
 import { successResponse, errorResponse } from '@utils/apiResponse';
-import {
-  createObjectSchema,
-  updateObjectSchema,
-  objectIdParamSchema,
-  feedQuerySchema,
-  searchObjectsSchema,
-} from '@validations/object';
 
 export const objectController = {
   getFeed: asyncHandler(async (req: AuthenticatedRequest, res: Response) => {

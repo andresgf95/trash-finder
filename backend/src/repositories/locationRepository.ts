@@ -1,4 +1,3 @@
-import { WhereOptions } from 'sequelize';
 import { Location } from '@models';
 import { BaseRepositoryImpl } from './baseRepository';
 

@@ -1,14 +1,5 @@
 import { connectDatabase, closeDatabase, getSequelize } from '@config/database';
-import {
-  User,
-  UserProfile,
-  Object,
-  Location,
-  File,
-  SavedList,
-  SavedListObject,
-  Report,
-} from '@models';
+import { User, UserProfile, Object, Location, SavedList, SavedListObject } from '@models';
 import { hashPassword } from '@utils/password';
 import { getEnv } from '@config/env';
 

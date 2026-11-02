@@ -177,7 +177,6 @@ DB_STORAGE=./DataBase.sqlite
 JWT_ACCESS_SECRET=una-clave-de-al-menos-32-caracteres
 JWT_REFRESH_SECRET=otra-clave-de-al-menos-32-caracteres
 FRONTEND_URL=http://localhost:5173
-STORAGE_DRIVER=local
 UPLOAD_DIR=./storage/uploads
 ```
 
@@ -243,7 +242,6 @@ JWT_REFRESH_SECRET=<secreto-aleatorio-de-32-caracteres-o-mas>
 JWT_ACCESS_EXPIRY=15m
 JWT_REFRESH_EXPIRY=7d
 FRONTEND_URL=https://app.example.com
-STORAGE_DRIVER=local
 UPLOAD_DIR=/var/lib/halla/uploads
 LOG_LEVEL=info
 ```

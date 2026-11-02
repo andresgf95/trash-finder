@@ -28,8 +28,10 @@ interface NotificationCreationAttributes extends Optional<
   'id' | 'swapId' | 'readAt' | 'createdAt' | 'updatedAt'
 > {}
 
-export class Notification extends Model<NotificationAttributes, NotificationCreationAttributes>
-  implements NotificationAttributes {
+export class Notification
+  extends Model<NotificationAttributes, NotificationCreationAttributes>
+  implements NotificationAttributes
+{
   declare id: number;
   declare userId: number;
   declare type: NotificationType;

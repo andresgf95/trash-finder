@@ -1,14 +1,10 @@
 import type { IncludeOptions } from 'sequelize';
-import { Op, WhereOptions, literal } from 'sequelize';
-import type { Object } from '@models';
-import { SavedList, SavedListObject, User, File, Location, UserProfile } from '@models';
+import { SavedList, SavedListObject } from '@models';
+import type { Object as ObjectModel } from '@models';
 import { BaseRepositoryImpl } from './baseRepository';
 import type { PaginatedResult } from '@utils/pagination';
 import { applyCursorPagination, buildCursorWhereClause, encodeCursor } from '@utils/pagination';
-import { getSequelize } from '@config/database';
 import { ConflictError } from '@middlewares/errorHandler';
-
-const sequelize = getSequelize();
 
 const objectInclude: IncludeOptions[] = [
   {
@@ -100,7 +96,7 @@ export class SavedListRepository extends BaseRepositoryImpl<SavedList> {
       cursor?: string;
       limit: number;
     }
-  ): Promise<PaginatedResult<Object>> {
+  ): Promise<PaginatedResult<ObjectModel>> {
     const { cursor, limit } = options;
     const savedList = await this.getOrCreateForUser(userId);
 

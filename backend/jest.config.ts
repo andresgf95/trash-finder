@@ -1,5 +1,8 @@
 import type { Config } from 'jest';
 
+process.env.NODE_ENV = 'test';
+process.env.RATE_LIMIT_LOGIN_MAX_REQUESTS = '5';
+
 const config: Config = {
   testTimeout: 10000,
   verbose: true,

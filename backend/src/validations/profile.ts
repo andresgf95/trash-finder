@@ -7,15 +7,18 @@ export const updateProfileSchema = z.object({
       .optional(),
     customization: z.record(z.unknown()).optional(),
     profileImageId: z.number().int().positive('ID de imaxe inválido').optional().nullable(),
-    notificationPreferences: z.object({
-      swap_created: z.boolean().optional(),
-      swap_accepted: z.boolean().optional(),
-      swap_rejected: z.boolean().optional(),
-      swap_cancelled: z.boolean().optional(),
-      swap_confirmation_pending: z.boolean().optional(),
-      swap_completed: z.boolean().optional(),
-      swap_expired: z.boolean().optional(),
-    }).strict().optional(),
+    notificationPreferences: z
+      .object({
+        swap_created: z.boolean().optional(),
+        swap_accepted: z.boolean().optional(),
+        swap_rejected: z.boolean().optional(),
+        swap_cancelled: z.boolean().optional(),
+        swap_confirmation_pending: z.boolean().optional(),
+        swap_completed: z.boolean().optional(),
+        swap_expired: z.boolean().optional(),
+      })
+      .strict()
+      .optional(),
   }),
 });
 
@@ -32,15 +35,18 @@ export const updateUserSchema = z.object({
       .email('Email inválido')
       .max(100, 'O email non pode ter máis de 100 caracteres')
       .optional(),
-    notificationPreferences: z.object({
-      swap_created: z.boolean().optional(),
-      swap_accepted: z.boolean().optional(),
-      swap_rejected: z.boolean().optional(),
-      swap_cancelled: z.boolean().optional(),
-      swap_confirmation_pending: z.boolean().optional(),
-      swap_completed: z.boolean().optional(),
-      swap_expired: z.boolean().optional(),
-    }).strict().optional(),
+    notificationPreferences: z
+      .object({
+        swap_created: z.boolean().optional(),
+        swap_accepted: z.boolean().optional(),
+        swap_rejected: z.boolean().optional(),
+        swap_cancelled: z.boolean().optional(),
+        swap_confirmation_pending: z.boolean().optional(),
+        swap_completed: z.boolean().optional(),
+        swap_expired: z.boolean().optional(),
+      })
+      .strict()
+      .optional(),
   }),
 });
 

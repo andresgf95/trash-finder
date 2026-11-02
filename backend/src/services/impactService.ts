@@ -40,17 +40,31 @@ export const impactService = {
       raw: true,
     });
 
-    const aggregates = new Map<string, {
-      entityType: 'user' | 'company' | 'global';
-      entityId: number;
-      objectsCount: number;
-      totalKg: number;
-      co2eKg: number;
-    }>();
+    const aggregates = new Map<
+      string,
+      {
+        entityType: 'user' | 'company' | 'global';
+        entityId: number;
+        objectsCount: number;
+        totalKg: number;
+        co2eKg: number;
+      }
+    >();
 
-    const add = (entityType: 'user' | 'company' | 'global', entityId: number, weight: number, co2e: number) => {
+    const add = (
+      entityType: 'user' | 'company' | 'global',
+      entityId: number,
+      weight: number,
+      co2e: number
+    ) => {
       const key = `${entityType}:${entityId}`;
-      const current = aggregates.get(key) ?? { entityType, entityId, objectsCount: 0, totalKg: 0, co2eKg: 0 };
+      const current = aggregates.get(key) ?? {
+        entityType,
+        entityId,
+        objectsCount: 0,
+        totalKg: 0,
+        co2eKg: 0,
+      };
       current.objectsCount += 1;
       current.totalKg += weight;
       current.co2eKg += co2e;

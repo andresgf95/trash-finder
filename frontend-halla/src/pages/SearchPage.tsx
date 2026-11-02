@@ -1,12 +1,13 @@
 import { useSearch } from '../api/hooks'
 import { ObjectCard } from '../components/ObjectCard'
 import { FeedFilters } from '../components/FeedFilters'
+import { Link } from 'react-router-dom'
 import { useState } from 'react'
 
 export function SearchPage() {
   const [showMap, setShowMap] = useState(false)
   const [query, setQuery] = useState('')
-  const { data, isLoading, isError, fetchNextPage, isFetchingNextPage } = useSearch({ q: query || undefined })
+  const { data, isLoading, isError, refetch, fetchNextPage, isFetchingNextPage } = useSearch({ q: query || undefined })
 
   if (isLoading) {
     return (
@@ -24,7 +25,7 @@ export function SearchPage() {
     return (
       <div className="container mx-auto px-4 py-8 text-center">
         <p className="text-error-600">Error al buscar</p>
-        <button className="btn-primary mt-4" onClick={() => window.location.reload()}>
+        <button className="btn-primary mt-4" onClick={() => void refetch()}>
           Reintentar
         </button>
       </div>
@@ -36,14 +37,15 @@ export function SearchPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="sticky top-20 z-30 bg-surface/95 backdrop-blur-sm border-b border-gray-100">
+      <div className="sticky top-[4.5rem] z-30 border-y border-[#e5e9e3] bg-cream/95 backdrop-blur-sm">
         <FeedFilters onMapToggle={setShowMap} showMap={showMap} onSearch={setQuery} />
       </div>
 
-      <div className="container mx-auto px-4 py-6">
-        <div className="mb-6">
-          <h1 className="text-3xl font-bold text-text-primary mb-2">Buscar objetos</h1>
-          <p className="text-text-secondary">Encuentra objetos cerca de ti</p>
+      <div className="container py-8 sm:py-12">
+        <div className="mb-8">
+          <p className="text-sm font-bold uppercase tracking-[0.16em] text-primary-700">Explorar HALLA</p>
+          <h1 className="display-font mt-2 text-4xl font-bold text-ink">Busca algo que te encuentre.</h1>
+          <p className="mt-2 text-text-secondary">Filtra por lugar, tipo o palabra y descubre oportunidades cerca de ti.</p>
         </div>
 
         {objects.length === 0 ? (
@@ -76,16 +78,17 @@ export function SearchPage() {
 
 function EmptyState() {
   return (
-    <div className="text-center py-16">
-      <div className="w-24 h-24 mx-auto mb-6 rounded-full bg-primary-100 flex items-center justify-center">
-        <svg className="w-12 h-12 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <div className="rounded-[2rem] bg-cream px-6 py-16 text-center">
+      <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-3xl bg-lime">
+        <svg className="h-10 w-10 text-primary-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
         </svg>
       </div>
-      <h3 className="text-xl font-semibold text-text-primary mb-2">No se encontraron resultados</h3>
-      <p className="text-text-secondary mb-6 max-w-md mx-auto">
+      <h3 className="display-font text-2xl font-bold text-ink">No hemos encontrado eso todavía.</h3>
+      <p className="mx-auto mb-6 mt-2 max-w-md text-text-secondary">
         Intenta con otros términos de búsqueda o amplía el radio de búsqueda.
       </p>
+      <Link to="/create" className="btn-primary inline-flex">Publicar algo parecido</Link>
     </div>
   )
 }

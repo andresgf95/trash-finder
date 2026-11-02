@@ -2,8 +2,7 @@ import type { Response } from 'express';
 import type { AuthenticatedRequest } from '@middlewares/auth';
 import { asyncHandler } from '@middlewares/errorHandler';
 import { reportService } from '@services/reportService';
-import { successResponse, errorResponse } from '@utils/apiResponse';
-import { reportObjectSchema } from '@validations/report';
+import { successResponse } from '@utils/apiResponse';
 
 export const reportController = {
   createReport: asyncHandler(async (req: AuthenticatedRequest, res: Response) => {

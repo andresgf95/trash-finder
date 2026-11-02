@@ -2,8 +2,7 @@ import type { Response } from 'express';
 import type { AuthenticatedRequest } from '@middlewares/auth';
 import { asyncHandler } from '@middlewares/errorHandler';
 import { savedListService } from '@services/savedListService';
-import { successResponse, errorResponse } from '@utils/apiResponse';
-import { savedListObjectIdSchema } from '@validations/profile';
+import { successResponse } from '@utils/apiResponse';
 
 export const savedListController = {
   getSavedList: asyncHandler(async (req: AuthenticatedRequest, res: Response) => {

@@ -20,6 +20,7 @@ describe('Authentication API', () => {
     await connectDatabase();
     await syncDatabase(true);
     app = createApp();
+    app.set('trust proxy', 1);
   });
 
   afterAll(async () => {
@@ -240,6 +241,7 @@ describe('Authentication API', () => {
       for (let i = 0; i < 5; i++) {
         await request(app)
           .post('/api/v1/auth/login')
+          .set('X-Forwarded-For', '203.0.113.42')
           .send({
             email: 'test@example.com',
             password: 'WrongPassword123!@#'
@@ -248,6 +250,7 @@ describe('Authentication API', () => {
 
       const response = await request(app)
         .post('/api/v1/auth/login')
+        .set('X-Forwarded-For', '203.0.113.42')
         .send({
           email: 'test@example.com',
           password: 'WrongPassword123!@#'

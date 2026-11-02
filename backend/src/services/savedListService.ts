@@ -1,7 +1,7 @@
-import { Object, User } from '@models';
+import { User } from '@models';
 import { savedListRepository } from '@repositories/savedListRepository';
 import { objectRepository } from '@repositories/objectRepository';
-import { NotFoundError, ConflictError, ValidationError } from '@middlewares/errorHandler';
+import { NotFoundError, ValidationError } from '@middlewares/errorHandler';
 import { KARMA_RULES } from '@utils/constants';
 
 export interface SavedObjectData {

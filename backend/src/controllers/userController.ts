@@ -2,8 +2,7 @@ import type { Response } from 'express';
 import type { AuthenticatedRequest } from '@middlewares/auth';
 import { asyncHandler } from '@middlewares/errorHandler';
 import { userService } from '@services/userService';
-import { successResponse, errorResponse } from '@utils/apiResponse';
-import { updateProfileSchema, updateUserSchema } from '@validations/profile';
+import { successResponse } from '@utils/apiResponse';
 
 export const userController = {
   getMe: asyncHandler(async (req: AuthenticatedRequest, res: Response) => {

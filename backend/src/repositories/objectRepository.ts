@@ -1,15 +1,13 @@
 import type { WhereOptions, IncludeOptions } from 'sequelize';
-import { Op, Order, literal, fn, col } from 'sequelize';
+import { Op, literal } from 'sequelize';
 import type { FileMimeType } from '@models';
-import { Object, User, File, Location, SavedList, SavedListObject } from '@models';
+import { Object, User, File, Location, SavedListObject } from '@models';
 import type { ObjectType } from '@models/Object';
 import type { PaginatedResult } from '@utils/pagination';
 import { applyCursorPagination, buildCursorWhereClause, encodeCursor } from '@utils/pagination';
 import { getSequelize } from '@config/database';
 
 const sequelize = getSequelize();
-
-const EARTH_RADIUS_KM = 6371;
 
 type MutableWhere = WhereOptions & Record<string | symbol, any>;
 
@@ -372,12 +370,10 @@ export class ObjectRepository {
       }
     }
 
-    let hasLocationFilter = false;
     // Create a local copy of the include array to avoid mutating the shared constant
     const localInclude = [...objectIncludeForFeed];
 
     if (latitude !== undefined && longitude !== undefined && radius !== undefined) {
-      hasLocationFilter = true;
       const lat = latitude;
       const lon = longitude;
       const radKm = radius / 1000;
@@ -405,7 +401,6 @@ export class ObjectRepository {
         });
       } else {
         // PostgreSQL - use proper Haversine formula (bounding box approximation for now)
-        const rad = radius / 1000;
         const lat = latitude;
         const lon = longitude;
 

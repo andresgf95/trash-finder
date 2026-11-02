@@ -1,7 +1,6 @@
 import type { Request, Response, NextFunction } from 'express';
 import { ZodError } from 'zod';
 import { createResponse, errorResponse } from '@utils/apiResponse';
-import { ERROR_CODES, HTTP_STATUS } from '@utils/constants';
 import { getEnv } from '@config/env';
 import {
   AppError,
@@ -27,7 +26,7 @@ export {
   isAppError,
 };
 
-export function errorHandler(err: unknown, req: Request, res: Response, next: NextFunction): void {
+export function errorHandler(err: unknown, req: Request, res: Response, _next: NextFunction): void {
   const error = err as Error;
   console.error(
     JSON.stringify({

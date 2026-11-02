@@ -1,5 +1,4 @@
 import type { Report } from '@models';
-import { Object, User } from '@models';
 import { reportRepository } from '@repositories/reportRepository';
 import { objectRepository } from '@repositories/objectRepository';
 import { NotFoundError, ConflictError, ValidationError } from '@middlewares/errorHandler';

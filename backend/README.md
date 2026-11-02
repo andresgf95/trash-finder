@@ -76,7 +76,6 @@ JWT_ACCESS_SECRET=<secreto-aleatorio-de-32-caracteres-o-mas>
 JWT_REFRESH_SECRET=<secreto-aleatorio-de-32-caracteres-o-mas>
 FRONTEND_URL=https://app.example.com
 UPLOAD_DIR=/var/lib/halla/uploads
-STORAGE_DRIVER=local
 LOG_LEVEL=info
 ```
 
@@ -93,6 +92,7 @@ réplicas con las tareas activas sin una estrategia de coordinación.
 | Script | Uso |
 | --- | --- |
 | `npm run dev` | Servidor de desarrollo con hot reload |
+| `npm run typecheck` | Validar TypeScript sin generar archivos |
 | `npm run build` | Compilar TypeScript en `dist/` |
 | `npm start` | Ejecutar `dist/server.js` |
 | `npm test` | Ejecutar pruebas Jest |

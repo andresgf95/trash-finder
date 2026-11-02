@@ -3,7 +3,6 @@ import type { AuthenticatedRequest } from '@middlewares/auth';
 import { asyncHandler } from '@middlewares/errorHandler';
 import { authService } from '@services/authService';
 import { successResponse } from '@utils/apiResponse';
-import { registerSchema, loginSchema, refreshSchema, logoutSchema } from '@validations/auth';
 
 export const authController = {
   register: asyncHandler(async (req: AuthenticatedRequest, res: Response) => {

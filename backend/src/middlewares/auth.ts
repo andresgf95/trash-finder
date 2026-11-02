@@ -3,7 +3,6 @@ import jwt from 'jsonwebtoken';
 import type { AccessTokenPayload } from '@utils/jwt';
 import { verifyAccessToken } from '@utils/jwt';
 import { errorResponse } from '@utils/apiResponse';
-import { HTTP_STATUS, ERROR_CODES } from '@utils/constants';
 import { User } from '@models';
 
 export interface AuthenticatedRequest extends Request {

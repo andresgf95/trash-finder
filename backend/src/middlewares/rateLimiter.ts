@@ -1,7 +1,6 @@
 import rateLimit from 'express-rate-limit';
 import { getEnv } from '@config/env';
 import { errorResponse } from '@utils/apiResponse';
-import { ERROR_CODES } from '@utils/constants';
 
 const env = getEnv();
 

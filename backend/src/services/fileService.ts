@@ -18,7 +18,7 @@ export class FileService {
     }
   }
 
-  async saveFile(buffer: Buffer, filename: string, mimeType: string): Promise<string> {
+  async saveFile(buffer: Buffer, filename: string, _mimeType: string): Promise<string> {
     const filePath = path.join(this.uploadDir, filename);
     await fs.promises.writeFile(filePath, buffer);
     return `/uploads/${filename}`;

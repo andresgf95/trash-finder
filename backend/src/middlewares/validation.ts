@@ -2,7 +2,6 @@ import type { Request, Response, NextFunction } from 'express';
 import type { AnyZodObject } from 'zod';
 import { ZodError } from 'zod';
 import { errorResponse } from '@utils/apiResponse';
-import { ERROR_CODES } from '@utils/constants';
 
 export function validate(schema: AnyZodObject) {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {

@@ -61,6 +61,7 @@ npm run preview
 | Script | Uso |
 | --- | --- |
 | `npm run dev` | Servidor Vite con hot reload |
+| `npm run typecheck` | Validar TypeScript sin generar archivos |
 | `npm run build` | Typecheck y build de producción |
 | `npm run preview` | Servir localmente el bundle generado |
 | `npm run lint` | Ejecutar Oxlint |

@@ -1,4 +1,3 @@
-import { User, UserProfile, File } from '@models';
 import { userRepository } from '@repositories/userRepository';
 import { fileRepository } from '@repositories/fileRepository';
 import { hashPassword, comparePassword, validatePasswordStrength } from '@utils/password';

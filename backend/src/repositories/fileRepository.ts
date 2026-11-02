@@ -1,6 +1,6 @@
 import type { IncludeOptions } from 'sequelize';
-import { Op, WhereOptions } from 'sequelize';
-import { File, UserProfile, Object } from '@models';
+import { Op } from 'sequelize';
+import { File, UserProfile } from '@models';
 import { BaseRepositoryImpl } from './baseRepository';
 import type { FileMimeType } from '@models/File';
 

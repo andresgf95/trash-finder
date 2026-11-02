@@ -1,6 +1,5 @@
 import type { WhereOptions, IncludeOptions } from 'sequelize';
-import { Op } from 'sequelize';
-import { Report, Object, User } from '@models';
+import { Report } from '@models';
 import { BaseRepositoryImpl } from './baseRepository';
 import type { PaginatedResult } from '@utils/pagination';
 import { applyCursorPagination, buildCursorWhereClause, encodeCursor } from '@utils/pagination';

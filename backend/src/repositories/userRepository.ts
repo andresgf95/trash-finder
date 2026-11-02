@@ -1,6 +1,6 @@
 import type { IncludeOptions } from 'sequelize';
-import { Op, WhereOptions, literal } from 'sequelize';
-import { User, UserProfile, File, RefreshToken, SavedList, SavedListObject } from '@models';
+import { Op } from 'sequelize';
+import { User, UserProfile, RefreshToken, SavedList, SavedListObject } from '@models';
 import { BaseRepositoryImpl } from './baseRepository';
 import { getSequelize } from '@config/database';
 

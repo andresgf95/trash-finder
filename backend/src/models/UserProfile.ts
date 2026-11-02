@@ -17,7 +17,14 @@ interface UserProfileAttributes {
 
 interface UserProfileCreationAttributes extends Optional<
   UserProfileAttributes,
-  'id' | 'profileImageId' | 'theme' | 'customization' | 'notificationPreferences' | 'createdAt' | 'updatedAt' | 'deletedAt'
+  | 'id'
+  | 'profileImageId'
+  | 'theme'
+  | 'customization'
+  | 'notificationPreferences'
+  | 'createdAt'
+  | 'updatedAt'
+  | 'deletedAt'
 > {}
 
 export class UserProfile

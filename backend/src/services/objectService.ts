@@ -1,16 +1,11 @@
 import type { ObjectType } from '@models';
-import { Object, User, File, Location } from '@models';
+import { File } from '@models';
 import { objectRepository } from '@repositories/objectRepository';
 import { fileService } from '@services/fileService';
-import { getSequelize } from '@config/database';
 import { NotFoundError, AuthorizationError, ValidationError } from '@middlewares/errorHandler';
 import { KARMA_RULES, FILE_CONSTRAINTS } from '@utils/constants';
 import { detectImageMimeType, extensionForMimeType } from '@utils/fileValidation';
 import { v4 as uuidv4 } from 'uuid';
-import { getEnv } from '@config/env';
-
-const env = getEnv();
-const sequelize = getSequelize();
 
 export interface CreateObjectData {
   type: ObjectType;

@@ -15,9 +15,7 @@ async function assertObjectsAvailable(
   transaction: Transaction,
   transactionId?: number
 ): Promise<void> {
-  const objectIds = [offeredObjectId, wantedObjectId].filter(
-    (id): id is number => id !== null
-  );
+  const objectIds = [offeredObjectId, wantedObjectId].filter((id): id is number => id !== null);
   const activeWhere = {
     status: { [Op.in]: ACTIVE_STATUSES },
     id: transactionId ? { [Op.ne]: transactionId } : { [Op.ne]: 0 },
@@ -27,7 +25,11 @@ async function assertObjectsAvailable(
     ],
   };
 
-  const conflict = await Swap.findOne({ where: activeWhere, transaction, lock: transaction.LOCK.UPDATE });
+  const conflict = await Swap.findOne({
+    where: activeWhere,
+    transaction,
+    lock: transaction.LOCK.UPDATE,
+  });
   if (conflict) {
     throw new ConflictError('Un dos obxetos xa está comprometido noutro trueque');
   }
@@ -44,7 +46,10 @@ export const swapService = {
     }
   ) {
     return sequelize.transaction(async transaction => {
-      const offered = await Object.findByPk(data.offeredObjectId, { transaction, lock: transaction.LOCK.UPDATE });
+      const offered = await Object.findByPk(data.offeredObjectId, {
+        transaction,
+        lock: transaction.LOCK.UPDATE,
+      });
       if (!offered) throw new NotFoundError('Obxeto ofrecido non atopado');
       if (offered.userId !== userId)
         throw new AuthorizationError('Só podes ofrecer os teus obxetos');
@@ -69,11 +74,7 @@ export const swapService = {
         receiverId = wanted.userId;
       }
 
-      await assertObjectsAvailable(
-        data.offeredObjectId,
-        data.wantedObjectId ?? null,
-        transaction
-      );
+      await assertObjectsAvailable(data.offeredObjectId, data.wantedObjectId ?? null, transaction);
 
       const swap = await Swap.create(
         {
@@ -243,7 +244,7 @@ export const swapService = {
           }
         } else {
           if (swap.receiverId !== userId)
-          throw new AuthorizationError('Non podes modificar este trueque');
+            throw new AuthorizationError('Non podes modificar este trueque');
           if (swap.status !== 'pending') throw new ConflictError('O trueque xa non está pendente');
           if (action === 'accept' && !swap.wantedObjectId) {
             throw new ConflictError('Este trueque non ten un obxeto receptor definido');

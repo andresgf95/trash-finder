@@ -30,14 +30,6 @@ const envSchema = z.object({
   MAX_FILES_PER_OBJECT: z.coerce.number().default(5),
   ALLOWED_MIME_TYPES: z.string().default('image/jpeg,image/png,image/webp,image/gif'),
 
-  STORAGE_DRIVER: z.enum(['local', 'minio', 's3']).default('local'),
-  MINIO_ENDPOINT: z.string().optional(),
-  MINIO_PORT: z.coerce.number().optional(),
-  MINIO_ACCESS_KEY: z.string().optional(),
-  MINIO_SECRET_KEY: z.string().optional(),
-  MINIO_BUCKET: z.string().optional(),
-  MINIO_USE_SSL: z.coerce.boolean().optional(),
-
   FRONTEND_URL: z.string().url().default('http://localhost:5173'),
 
   LOG_LEVEL: z.enum(['error', 'warn', 'info', 'debug']).default('debug'),

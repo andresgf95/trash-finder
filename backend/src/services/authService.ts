@@ -1,13 +1,9 @@
 import crypto from 'crypto';
-import { User, RefreshToken } from '@models';
 import { userRepository } from '@repositories/userRepository';
 import type { RefreshTokenPayload } from '@utils/jwt';
 import { signAccessToken, signRefreshToken, verifyRefreshToken } from '@utils/jwt';
 import { hashPassword, comparePassword } from '@utils/password';
-import { getEnv } from '@config/env';
 import { AuthenticationError, ConflictError, NotFoundError } from '@middlewares/errorHandler';
-
-const env = getEnv();
 
 export interface TokenPair {
   accessToken: string;

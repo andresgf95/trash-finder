@@ -7,7 +7,7 @@ import type { ObjectFeedItem } from '../types/api'
 import { FiMapPin, FiPlus, FiStar } from 'react-icons/fi'
 
 export function FeedPage() {
-  const { data, isLoading, isError, fetchNextPage, isFetchingNextPage } = useFeed()
+  const { data, isLoading, isError, refetch, fetchNextPage, isFetchingNextPage } = useFeed()
   const [showMap, setShowMap] = useState(false)
 
   if (isLoading) {
@@ -26,7 +26,7 @@ export function FeedPage() {
     return (
       <div className="container py-8 text-center">
         <p className="text-error-600">Error al cargar el feed</p>
-        <button className="btn-primary mt-4" onClick={() => window.location.reload()}>
+        <button className="btn-primary mt-4" onClick={() => void refetch()}>
           Reintentar
         </button>
       </div>

@@ -49,7 +49,6 @@ async function startServer(): Promise<void> {
       console.error('💥 Uncaught Exception:', error);
       gracefulShutdown('UNCAUGHT_EXCEPTION');
     });
-
   } catch (error) {
     console.error('❌ Failed to start server:', error);
     process.exit(1);
