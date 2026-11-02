@@ -222,7 +222,7 @@ export class ObjectService {
     }
   }
 
-  private mapToFeedItem(object: any, userId?: number): ObjectFeedItem {
+  private mapToFeedItem(object: any, _userId?: number): ObjectFeedItem {
     const authorProfile = object.author?.profile;
     const profileImage = authorProfile?.profileImage;
 

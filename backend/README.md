@@ -89,6 +89,12 @@ También se puede configurar PostgreSQL mediante `DB_HOST`, `DB_PORT`, `DB_NAME`
 `DB_USER` y `DB_PASSWORD` en lugar de `DB_URL`. En producción Sequelize exige
 TLS validado; usa `DB_SSL_CA` cuando el proveedor entregue una CA propia.
 
+La auditoría runtime actual detecta dependencias transitivas y directas que
+requieren cambios mayores para corregirse completamente (`sqlite3`, `zod`,
+`uuid` y `bcrypt`, entre otras). No se ejecuta `npm audit fix --force` de forma
+automática: cada actualización debe probarse contra las migraciones, JWT,
+uploads y la suite completa antes de incorporarse.
+
 El proceso inicia las tareas periódicas de limpieza de refresh tokens y
 reservas de trueques. El proceso detiene esas tareas durante el apagado
 graceful. Usa un supervisor de procesos y evita ejecutar varias réplicas con

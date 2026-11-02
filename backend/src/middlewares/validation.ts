@@ -4,89 +4,60 @@ import { ZodError } from 'zod';
 import { errorResponse } from '@utils/apiResponse';
 
 export function validate(schema: AnyZodObject) {
-  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-    try {
-      await schema.parseAsync({
-        body: req.body,
-        query: req.query,
-        params: req.params,
-      });
-      next();
-    } catch (error) {
-      if (error instanceof ZodError) {
-        const details = error.errors.map(err => ({
-          field: err.path.join('.'),
-          message: err.message,
-          code: err.code,
-        }));
-
-        errorResponse.badRequest(res, 'VALIDATION_FAILED', undefined, details);
-        return;
-      }
-      next(error);
-    }
+  return (req: Request, res: Response, next: NextFunction): void => {
+    void schema
+      .parseAsync({ body: req.body, query: req.query, params: req.params })
+      .then(() => next())
+      .catch(error => handleValidationError(error, res, next));
   };
 }
 
 export function validateBody(schema: AnyZodObject) {
-  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-    try {
-      req.body = await schema.parseAsync(req.body);
-      next();
-    } catch (error) {
-      if (error instanceof ZodError) {
-        const details = error.errors.map(err => ({
-          field: err.path.join('.'),
-          message: err.message,
-          code: err.code,
-        }));
-
-        errorResponse.badRequest(res, 'VALIDATION_FAILED', undefined, details);
-        return;
-      }
-      next(error);
-    }
+  return (req: Request, res: Response, next: NextFunction): void => {
+    void schema
+      .parseAsync(req.body)
+      .then(value => {
+        req.body = value;
+        next();
+      })
+      .catch(error => handleValidationError(error, res, next));
   };
 }
 
 export function validateQuery(schema: AnyZodObject) {
-  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-    try {
-      req.query = await schema.parseAsync(req.query);
-      next();
-    } catch (error) {
-      if (error instanceof ZodError) {
-        const details = error.errors.map(err => ({
-          field: err.path.join('.'),
-          message: err.message,
-          code: err.code,
-        }));
-
-        errorResponse.badRequest(res, 'VALIDATION_FAILED', undefined, details);
-        return;
-      }
-      next(error);
-    }
+  return (req: Request, res: Response, next: NextFunction): void => {
+    void schema
+      .parseAsync(req.query)
+      .then(value => {
+        req.query = value;
+        next();
+      })
+      .catch(error => handleValidationError(error, res, next));
   };
 }
 
 export function validateParams(schema: AnyZodObject) {
-  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-    try {
-      req.params = await schema.parseAsync(req.params);
-      next();
-    } catch (error) {
-      if (error instanceof ZodError) {
-        const details = error.errors.map(err => ({
-          field: err.path.join('.'),
-          message: err.message,
-          code: err.code,
-        }));
-
-        errorResponse.badRequest(res, 'VALIDATION_FAILED', undefined, details);
-        return;
-      }
-      next(error);
-    }
+  return (req: Request, res: Response, next: NextFunction): void => {
+    void schema
+      .parseAsync(req.params)
+      .then(value => {
+        req.params = value;
+        next();
+      })
+      .catch(error => handleValidationError(error, res, next));
   };
+}
+
+function handleValidationError(error: unknown, res: Response, next: NextFunction): void {
+  if (error instanceof ZodError) {
+    const details = error.errors.map(err => ({
+      field: err.path.join('.'),
+      message: err.message,
+      code: err.code,
+    }));
+
+    errorResponse.badRequest(res, 'VALIDATION_FAILED', undefined, details);
+    return;
+  }
+  next(error);
 }

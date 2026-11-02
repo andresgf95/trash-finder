@@ -10,17 +10,19 @@ export interface AuthenticatedRequest extends Request {
 }
 
 export function roleMiddleware(...roles: Array<'moderator' | 'admin'>) {
-  return async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
-    if (!req.user) {
-      errorResponse.unauthorized(res, 'UNAUTHORIZED');
-      return;
-    }
-    const user = await User.findByPk(req.user.userId, { attributes: ['role'] });
-    if (!user || !roles.includes(user.role as 'moderator' | 'admin')) {
-      errorResponse.forbidden(res, 'FORBIDDEN');
-      return;
-    }
-    next();
+  return (req: AuthenticatedRequest, res: Response, next: NextFunction): void => {
+    void (async () => {
+      if (!req.user) {
+        errorResponse.unauthorized(res, 'UNAUTHORIZED');
+        return;
+      }
+      const user = await User.findByPk(req.user.userId, { attributes: ['role'] });
+      if (!user || !roles.includes(user.role as 'moderator' | 'admin')) {
+        errorResponse.forbidden(res, 'FORBIDDEN');
+        return;
+      }
+      next();
+    })().catch(next);
   };
 }
 
