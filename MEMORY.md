@@ -78,6 +78,8 @@ Advertencias conocidas:
   móvil se convierte en prioridad.
 - El backend mantiene vulnerabilidades transitivas; no ejecutar
   `npm audit fix --force` sin revisar compatibilidad.
+- La base SQLite de desarrollo se puede poblar con `npm run db:seed`; crea tres
+  usuarios funcionales con contraseña `Test123!@#` y cinco objetos de feed.
 
 ## Commits de referencia
 

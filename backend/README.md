@@ -54,7 +54,9 @@ npm run db:seed
 ```
 
 El seed borra los datos existentes en `development`. No lo ejecutes contra
-producción.
+producción. Crea tres usuarios de prueba con la contraseña `Test123!@#`
+(`andres@example.com`, `maria@example.com` y `carlos@example.com`), cinco
+objetos con ubicaciones y varias entradas de guardados.
 
 ## Producción
 

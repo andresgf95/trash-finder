@@ -235,6 +235,17 @@ npm run db:seed
 El seed elimina los datos existentes cuando `NODE_ENV=development`; no debe
 ejecutarse contra una base de producción.
 
+El seed crea usuarios funcionales con la contraseña común `Test123!@#`:
+
+| Usuario | Email | Uso |
+| --- | --- | --- |
+| `andres_gonzalez` | `andres@example.com` | Pruebas generales |
+| `maria_lopez` | `maria@example.com` | Pruebas de interacción |
+| `carlos_ruiz` | `carlos@example.com` | Pruebas de feed |
+
+También crea cinco objetos con ubicaciones en Galicia y varias relaciones de
+guardados para comprobar el feed, la búsqueda y las listas personales.
+
 ### Producción: backend
 
 Compila el backend y configura las variables mediante el gestor de secretos o

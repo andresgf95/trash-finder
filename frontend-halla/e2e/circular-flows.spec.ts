@@ -69,6 +69,123 @@ test.describe('circular flows', () => {
     await expect(page).toHaveURL(/\/login$/)
   })
 
+  test('saves an object and removes it from the saved list', async ({ page }) => {
+    await seedAuthenticatedSession(page)
+    let isSaved = false
+    await page.route('**/api/v1/auth/me', async route => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ success: true, data: { user } }),
+      })
+    })
+    await page.route('**/api/v1/objects**', async route => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          success: true,
+          data: { objects: [{ ...object, isSaved }], nextCursor: null, hasMore: false },
+        }),
+      })
+    })
+    await page.route('**/api/v1/savedList/check/*', async route => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ success: true, data: { isSaved: false } }),
+      })
+    })
+    await page.route('**/api/v1/savedList/42', async route => {
+      if (route.request().method() === 'POST') {
+        await route.fulfill({
+          status: 201,
+          contentType: 'application/json',
+          body: JSON.stringify({ success: true, data: { ...object, isSaved: true } }),
+        })
+        isSaved = true
+        return
+      }
+
+      expect(route.request().method()).toBe('DELETE')
+      await route.fulfill({ status: 204, body: '' })
+    })
+
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Guardar' }).click()
+    await expect(page.getByRole('button', { name: 'Quitar de guardados' })).toBeVisible()
+
+    await page.route('**/api/v1/savedList', async route => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ success: true, data: { objects: [object] } }),
+      })
+    })
+    await page.goto('/saved')
+    await expect(page.getByText('Mesa recuperada')).toBeVisible()
+    await page.getByRole('button', { name: 'Eliminar de guardados' }).click()
+  })
+
+  test('accepts a pending swap from the swaps dashboard', async ({ page }) => {
+    await seedAuthenticatedSession(page)
+    await page.route('**/api/v1/auth/me', async route => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ success: true, data: { user } }),
+      })
+    })
+    await page.route('**/api/v1/swaps/my*', async route => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          success: true,
+          data: {
+            swaps: [{
+              id: 8,
+              offeredObjectId: 42,
+              wantedObjectId: 43,
+              wantedDescription: 'Algo similar para el estudio',
+              wantedTags: ['madera'],
+              status: 'pending',
+              proposedAt: '2026-11-02T20:00:00.000Z',
+            }],
+            nextCursor: null,
+            hasMore: false,
+          },
+        }),
+      })
+    })
+    await page.route('**/api/v1/swaps/metrics', async route => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          success: true,
+          data: { completed: 1, accepted: 2, completionRate: 0.5 },
+        }),
+      })
+    })
+    await page.route('**/api/v1/swaps/8/accept', async route => {
+      expect(route.request().method()).toBe('POST')
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          success: true,
+          data: { swap: { id: 8, status: 'accepted' } },
+        }),
+      })
+    })
+
+    await page.goto('/swaps')
+    await expect(page.getByText('Trueque #8')).toBeVisible()
+    await page.getByRole('button', { name: 'Aceptar' }).click()
+    await expect(page.getByText('Trueque aceptado')).toBeVisible()
+  })
+
   test('publishes an object through the guided flow', async ({ page }) => {
     await seedAuthenticatedSession(page)
     await page.route('**/api/v1/auth/me', async route => {
