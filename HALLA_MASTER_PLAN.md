@@ -1,6 +1,6 @@
 # HALLA_MASTER_PLAN.md - Documento Maestro del Proyecto
 
-> **Estado consolidado: 2 de noviembre de 2026.** HALLA se encuentra en la
+> **Estado consolidado: 3 de noviembre de 2026.** HALLA se encuentra en la
 > fase de cierre de la consolidación B2C y del rebranding frontend. El núcleo
 > circular está implementado; la prioridad actual es calidad, pruebas
 > end-to-end, staging y reducción de deuda técnica antes de ampliar el dominio.
@@ -54,7 +54,7 @@ Para no saturar al usuario, se establece un sistema de colores estricto por tipo
 
 ### 3.1 Backend (Fase B2C Inicial: Completado y Testeado)
 *   **Stack:** Node.js, Express, Sequelize ORM, PostgreSQL (Producción) / SQLite (Test/Dev).
-*   **Estatus actual:** 202 tests pasando en verde, incluyendo autenticación, objetos, archivos, guardados, perfiles, reportes, búsqueda, economía circular, notificaciones y preferencias.
+*   **Estatus actual:** 203 tests backend y 9 pruebas E2E frontend pasando en verde, incluyendo autenticación, objetos, archivos, guardados, perfiles, reportes, búsqueda, economía circular, notificaciones y preferencias.
 *   **Configuración:** Manejo de errores estructurado, Swagger autogenerado, Auth robusto con JWT (Access/Refresh tokens) y Rate Limiting ajustado para entornos de test.
 *   **Mapeo de Datos:** El backend opera con `snake_case` (usando `underscored: true` en Sequelize), pero las respuestas de las APIs y los tipos de TypeScript deben mapearse a `camelCase` para el consumo del Frontend.
 
@@ -85,13 +85,13 @@ está reflejada en 21 migraciones ejecutadas y probadas:
 
 ### 4.1 Hitos Recientes
 1. Se ha auditado y estabilizado la arquitectura backend/frontend, incluyendo contratos HTTP, autenticación, migraciones y configuración de calidad.
-2. Se ha verificado la suite funcional backend: 202 pruebas correctas en la última ejecución completa; las regresiones de objetos, economía circular, notificaciones y preferencias permanecen cubiertas.
+2. Se ha verificado la suite funcional backend: 203 pruebas correctas y 9 pruebas E2E frontend en la última ejecución completa; las regresiones de objetos, economía circular, notificaciones y preferencias permanecen cubiertas.
 3. Se han ejecutado las 21 migraciones SQLite desde una base limpia, sin migraciones pendientes.
 4. La subida de archivos valida firmas binarias, usa nombres seguros y no expone el directorio de almacenamiento mediante `express.static`.
 5. PostgreSQL exige validación de certificados TLS en producción mediante `rejectUnauthorized: true`; `DB_SSL_CA` permite configurar la CA del proveedor.
 6. El frontend compila correctamente y su lint no presenta errores, sólo advertencias no bloqueantes.
 7. El backend expone liveness en `/health`, readiness con comprobación de base de datos en `/ready`, propaga `x-request-id` y registra errores en formato estructurado.
-8. La cobertura backend se ejecuta con una configuración dedicada y medible: 79,60% de statements y 81,14% de líneas sobre 202 pruebas.
+8. La cobertura backend se ejecuta con una configuración dedicada y medible: 79,60% de statements y 81,14% de líneas sobre 203 pruebas.
 9. `companyService` y los hooks frontend de swaps, empresas e impacto usan contratos explícitos; se añadieron operaciones de completar, cancelar y solicitar verificación en el cliente.
 10. El frontend ya expone las superficies principales del producto circular: `/swaps`, `/company` y `/impact`, con acciones conectadas a la API y navegación desde el layout.
 11. Los swaps aceptados caducan tras 7 días si no se confirman; la tarea de limpieza se ejecuta cada 15 minutos y libera las reservas.
@@ -116,18 +116,16 @@ debe documentar un driver MinIO hasta que exista una implementación real.
 ### 4.3 Siguientes pasos
 Cualquier agente o desarrollador que asuma el proyecto debe proceder en este orden:
 
-1. **Añadir pruebas E2E frontend:** cubrir login, feed, publicación, guardados y
-   acciones principales de trueque contra una API de prueba.
+1. **Preparar staging:** PostgreSQL con TLS, almacenamiento persistente,
+   frontend estático con fallback SPA, CORS explícito y un único scheduler.
 2. **Reducir deuda de lint:** resolver la restauración de sesión en
    `AuthProvider`, evaluar la advertencia de `react-hook-form` en
-   `RegisterPage`, y continuar con handlers async y tipos `any` de alto impacto.
-3. **Preparar staging:** PostgreSQL con TLS, almacenamiento persistente,
-   frontend estático con fallback SPA, CORS explícito y un único scheduler.
-4. **Revisar dependencias vulnerables:** actualizar runtime de forma controlada,
-   sin usar `npm audit fix --force` sin una migración compatible.
-5. **Diseñar canales externos:** proveedor de correo/push, consentimiento,
+   `RegisterPage`, y continuar con tipos `any` de alto impacto.
+3. **Revisar dependencias moderadas restantes:** concentradas en Sequelize,
+   Swagger y cadenas transitivas, sin usar `npm audit fix --force`.
+4. **Diseñar canales externos:** proveedor de correo/push, consentimiento,
    entregas asíncronas, reintentos e idempotencia.
-6. **Validar métricas de producto:** confirmar el modelo del leaderboard y
+5. **Validar métricas de producto:** confirmar el modelo del leaderboard y
    definir las métricas North Star que se medirán en staging.
 
 ### 4.4 Reglas Operativas
@@ -238,7 +236,7 @@ export type AnyObject = StreetFind | Giveaway | Swap | BusinessExcess;
 | **9** | **Impact Dashboard** | Impacto de usuario/global y leaderboard | ✅ |
 | **10** | **Swap Feature** | Lista, métricas, aceptar, rechazar, cancelar y completar | ✅ |
 | **11** | **Company Feature**| Perfil/dashboard y solicitud de verificación | ✅ |
-| **12** | **CI/CD** | Pipeline de calidad; faltan E2E, staging y observabilidad externa | ◐ |
+| **12** | **CI/CD** | Pipeline de calidad con E2E; staging y observabilidad externa pendientes | ◐ |
 
 ---
 
@@ -251,5 +249,5 @@ export type AnyObject = StreetFind | Giveaway | Swap | BusinessExcess;
 | **Backend** | Migraciones 11-15 ejecutables + modelos B2C y circulares | ✅ |
 | **Frontend** | Repo inicializado + Auth + Feed + páginas base | ✅ |
 | **API Contract**| Endpoints B2C tipados + OpenAPI backend | ✅ |
-| **CI/CD** | Pipeline de calidad passing; deploy preview y E2E aún pendientes | ◐ |
+| **CI/CD** | Pipeline de calidad y E2E passing; deploy preview, staging y observabilidad externa pendientes | ◐ |
 | **Storybook** | Design System documentado (Button, Card, Tag, Pin, FAB) | ◻ |

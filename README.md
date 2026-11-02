@@ -38,19 +38,24 @@ El núcleo B2C y el dominio circular están implementados y validados:
 - health checks, request IDs y logs de error estructurados;
 - validación de imágenes mediante firmas binarias y almacenamiento no expuesto.
 
-La última validación local produjo **202 pruebas correctas**, build correcto de
-backend y frontend, typecheck correcto en ambas aplicaciones y migraciones
+La última validación local produjo **203 pruebas backend correctas y 9 pruebas
+E2E frontend correctas**, build correcto de backend y frontend, typecheck
+correcto en ambas aplicaciones y migraciones
 SQLite ejecutables desde una base limpia. El lint no presenta errores
 bloqueantes. Persisten dos advertencias no bloqueantes: restauración de sesión
 en `AuthProvider` y compatibilidad de `react-hook-form` en `RegisterPage`,
 además de vulnerabilidades transitivas del backend que requieren una
-actualización controlada y no un `npm audit fix --force` automático.
+actualización controlada y no un `npm audit fix --force` automático. La
+auditoría runtime actual muestra **5 vulnerabilidades moderadas**, sin críticas
+ni altas; ya se actualizaron `bcrypt` 6, `zod` 4, `uuid` 11 y `node-cron` 4.
 
 ### Entregas recientes
 
 - `a916eed`: limpieza de módulos históricos `.mjs`, dependencias y configuración
   de almacenamiento obsoleta.
 - `37597eb`: rebranding de perfil, avisos, impacto, trueques y empresa.
+- `09c6f7e`, `a978d7a`, `b62e689`, `e4007ea`: upgrades controlados de
+  `bcrypt`, `zod`, `uuid` y `node-cron`.
 - Preview visual disponible durante desarrollo en `http://localhost:5188`.
 
 Las rutas principales ya rediseñadas y conectadas son `/`, `/search`, `/saved`,

@@ -1,6 +1,6 @@
 # HALLA - Memoria técnica del proyecto
 
-> Última actualización: 2 de noviembre de 2026.
+> Última actualización: 3 de noviembre de 2026.
 
 ## Punto actual
 
@@ -65,6 +65,7 @@ http://localhost:5188
 - Backend: 15 suites y 203 tests correctos.
 - Frontend: `npm run typecheck` correcto.
 - Frontend: `npm run build` correcto.
+- Frontend E2E: 9 pruebas Playwright correctas.
 - Frontend: `npm run lint` correcto sin errores bloqueantes.
 - `git diff --check` correcto.
 
@@ -76,8 +77,10 @@ Advertencias conocidas:
 - El bundle frontend usa code splitting por ruta; el chunk común sigue siendo
   superior a 500 kB minificado y requiere revisar dependencias si el rendimiento
   móvil se convierte en prioridad.
-- El backend mantiene vulnerabilidades transitivas; no ejecutar
-  `npm audit fix --force` sin revisar compatibilidad.
+- La auditoría runtime mantiene 5 vulnerabilidades moderadas, sin críticas ni
+  altas; no ejecutar `npm audit fix --force` sin revisar compatibilidad.
+- Dependencias runtime actualizadas: `bcrypt` 6, `zod` 4, `uuid` 11 y
+  `node-cron` 4.
 - La base SQLite de desarrollo se puede poblar con `npm run db:seed`; crea tres
   usuarios funcionales con contraseña `Test123!@#` y cinco objetos de feed.
 
@@ -104,7 +107,7 @@ Orden recomendado:
 1. Mantener y ampliar la suite E2E cuando se incorporen nuevos flujos; ya cubre
    navegación pública, autenticación, protección de rutas, feed, publicación,
    guardados y acciones principales de trueques.
-2. Limpieza de warnings de lint de alto valor.
-3. Staging con PostgreSQL, TLS, almacenamiento persistente y observabilidad.
-4. Revisión compatible de vulnerabilidades runtime.
+2. Staging real con PostgreSQL, TLS, almacenamiento persistente y observabilidad.
+3. Limpieza de warnings de lint de alto valor.
+4. Revisar las vulnerabilidades moderadas restantes de Sequelize y Swagger.
 5. Diseño de correo/push con consentimiento y entregas asíncronas.
