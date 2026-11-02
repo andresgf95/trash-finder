@@ -97,11 +97,11 @@ TLS validado; usa `DB_SSL_CA` cuando el proveedor entregue una CA propia.
 
 La auditoría runtime actual detecta dependencias transitivas y directas que
 requieren cambios mayores para corregirse completamente (`zod`, `uuid`,
-`bcrypt` y paquetes transitivos, entre otras). `sqlite3` queda fuera del
-runtime de producción, pero debe mantenerse actualizado para el entorno de
-desarrollo. No se ejecuta `npm audit fix --force` de forma automática: cada
-actualización debe probarse contra las migraciones, JWT, uploads y la suite
-completa antes de incorporarse.
+`node-cron`, Sequelize y Swagger, entre otras). `bcrypt` ya está actualizado a
+la rama 6 y `sqlite3` queda fuera del runtime de producción, aunque debe
+mantenerse actualizado para el entorno de desarrollo. No se ejecuta
+`npm audit fix --force` de forma automática: cada actualización debe probarse
+contra las migraciones, JWT, uploads y la suite completa antes de incorporarse.
 
 El proceso inicia las tareas periódicas de limpieza de refresh tokens y
 reservas de trueques. El proceso detiene esas tareas durante el apagado
