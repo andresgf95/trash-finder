@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { startTransition, useCallback, useEffect, useState, type ReactNode } from 'react'
 import { authApi, userApi } from '../api/endpoints'
 import { AuthContext, type ProfileUpdateData, type RegisterData } from './authContext'
 import type { AuthTokens, User } from '../types/api'
@@ -29,8 +29,8 @@ function isTokenExpired(token: string): boolean {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null)
-  const [tokens, setTokens] = useState<AuthTokens | null>(null)
+  const [user, setUser] = useState<User | null>(() => parseStoredValue<User>(USER_STORAGE_KEY))
+  const [tokens, setTokens] = useState<AuthTokens | null>(() => parseStoredValue<AuthTokens>(TOKEN_STORAGE_KEY))
   const [isLoading, setIsLoading] = useState(true)
 
   const clearSession = useCallback(() => {
@@ -57,11 +57,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     try {
-      setTokens(storedTokens)
       if (isTokenExpired(storedTokens.accessToken)) {
         const refreshedTokens = await authApi.refresh({ refreshToken: storedTokens.refreshToken })
         localStorage.setItem(TOKEN_STORAGE_KEY, JSON.stringify(refreshedTokens))
-        setTokens(refreshedTokens)
+        startTransition(() => setTokens(refreshedTokens))
       }
 
       const currentUser = await authApi.me()
@@ -76,6 +75,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [clearSession])
 
   useEffect(() => {
+    // Session restoration synchronizes persisted auth state with the API once on mount.
+    // oxlint-disable-next-line react(set-state-in-effect)
     void loadSession()
   }, [loadSession])
 
