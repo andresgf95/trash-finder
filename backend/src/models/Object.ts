@@ -108,6 +108,7 @@ export class ObjectModel
   declare readonly savedInLists?: import('./SavedList').SavedList[];
   declare readonly company?: import('./Company').Company;
   declare readonly swap?: import('./Swap').Swap;
+  declare isSaved?: boolean;
 
   declare availableFrom: Date | null;
   declare availableUntil: Date | null;

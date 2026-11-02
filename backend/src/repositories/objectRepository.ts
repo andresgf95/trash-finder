@@ -126,7 +126,7 @@ export class ObjectRepository {
       });
       const savedObjectIds = new Set(savedItems.map(s => s.objectId));
       objects.forEach(obj => {
-        (obj as any).isSaved = savedObjectIds.has(obj.id);
+        obj.isSaved = savedObjectIds.has(obj.id);
       });
     }
 
@@ -166,7 +166,7 @@ export class ObjectRepository {
           ),
         },
       });
-      (object as any).isSaved = !!saved;
+      object.isSaved = !!saved;
     }
 
     return object;
@@ -447,7 +447,7 @@ export class ObjectRepository {
       });
       const savedObjectIds = new Set(savedItems.map(s => s.objectId));
       objects.forEach(obj => {
-        (obj as any).isSaved = savedObjectIds.has(obj.id);
+        obj.isSaved = savedObjectIds.has(obj.id);
       });
     }
 

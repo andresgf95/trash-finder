@@ -8,28 +8,39 @@ import {
   updateCompanySchema,
 } from '@validations/circular';
 import { companyController } from '@controllers/companyController';
+import { asyncHandler } from '@middlewares/errorHandler';
 
 const router = Router();
-router.post('/', authMiddleware, validate(createCompanySchema), companyController.create);
-router.get('/me/dashboard', authMiddleware, companyController.dashboard);
+router.post(
+  '/',
+  authMiddleware,
+  validate(createCompanySchema),
+  asyncHandler(companyController.create)
+);
+router.get('/me/dashboard', authMiddleware, asyncHandler(companyController.dashboard));
 router.post(
   '/:id/verify/request',
   authMiddleware,
   validate(companyIdSchema),
-  companyController.requestVerification
+  asyncHandler(companyController.requestVerification)
 );
 router.post(
   '/:id/verify',
   authMiddleware,
   roleMiddleware('moderator', 'admin'),
   validate(companyIdSchema),
-  companyController.verify
+  asyncHandler(companyController.verify)
 );
-router.put('/:id', authMiddleware, validate(updateCompanySchema), companyController.update);
+router.put(
+  '/:id',
+  authMiddleware,
+  validate(updateCompanySchema),
+  asyncHandler(companyController.update)
+);
 router.get(
   '/:slug',
   optionalAuthMiddleware,
   validate(companySlugSchema),
-  companyController.getProfile
+  asyncHandler(companyController.getProfile)
 );
 export default router;

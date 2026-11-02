@@ -10,6 +10,7 @@ import companyRoutes from './companyRoutes';
 import impactRoutes from './impactRoutes';
 import { getSequelize } from '@config/database';
 import notificationRoutes from './notificationRoutes';
+import { asyncHandler } from '@middlewares/errorHandler';
 
 const router = Router();
 
@@ -32,15 +33,18 @@ router.get('/health', (_, res) => {
     timestamp: new Date().toISOString(),
     uptime: Math.floor((Date.now() - startTime) / 1000),
   });
+});
 
-  router.get('/ready', async (_, res) => {
+router.get(
+  '/ready',
+  asyncHandler(async (_, res) => {
     try {
       await getSequelize().authenticate();
       res.json({ status: 'ready', timestamp: new Date().toISOString() });
     } catch {
       res.status(503).json({ status: 'unready', timestamp: new Date().toISOString() });
     }
-  });
-});
+  })
+);
 
 export default router;

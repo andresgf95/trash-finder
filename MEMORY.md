@@ -62,7 +62,7 @@ http://localhost:5188
 
 - Backend: `npm run typecheck` correcto.
 - Backend: `npm run build` correcto.
-- Backend: 15 suites y 202 tests correctos.
+- Backend: 15 suites y 203 tests correctos.
 - Frontend: `npm run typecheck` correcto.
 - Frontend: `npm run build` correcto.
 - Frontend: `npm run lint` correcto sin errores bloqueantes.
@@ -73,8 +73,9 @@ Advertencias conocidas:
 - `AuthProvider.tsx`: `set-state-in-effect` durante la restauración asíncrona de
   sesión.
 - `RegisterPage.tsx`: advertencia de compatibilidad de `react-hook-form`.
-- El bundle frontend supera 500 kB minificado y requiere code splitting si el
-  rendimiento móvil se convierte en prioridad.
+- El bundle frontend usa code splitting por ruta; el chunk común sigue siendo
+  superior a 500 kB minificado y requiere revisar dependencias si el rendimiento
+  móvil se convierte en prioridad.
 - El backend mantiene vulnerabilidades transitivas; no ejecutar
   `npm audit fix --force` sin revisar compatibilidad.
 

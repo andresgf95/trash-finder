@@ -11,19 +11,30 @@ import {
   feedQuerySchema,
   searchObjectsSchema,
 } from '@validations/object';
+import { asyncHandler } from '@middlewares/errorHandler';
 
 const router = Router();
 
-router.get('/', optionalAuthMiddleware, validate(feedQuerySchema), objectController.getFeed);
+router.get(
+  '/',
+  optionalAuthMiddleware,
+  validate(feedQuerySchema),
+  asyncHandler(objectController.getFeed)
+);
 
 router.get(
   '/search',
   optionalAuthMiddleware,
   validate(searchObjectsSchema),
-  objectController.searchFeed
+  asyncHandler(objectController.searchFeed)
 );
 
-router.get('/:id', optionalAuthMiddleware, validate(objectIdParamSchema), objectController.getById);
+router.get(
+  '/:id',
+  optionalAuthMiddleware,
+  validate(objectIdParamSchema),
+  asyncHandler(objectController.getById)
+);
 
 router.post(
   '/',
@@ -31,11 +42,21 @@ router.post(
   uploadMemoryArray('images', FILE_CONSTRAINTS.MAX_FILES_PER_OBJECT),
   handleMulterError,
   validate(createObjectSchema),
-  objectController.create
+  asyncHandler(objectController.create)
 );
 
-router.put('/:id', authMiddleware, validate(updateObjectSchema), objectController.update);
+router.put(
+  '/:id',
+  authMiddleware,
+  validate(updateObjectSchema),
+  asyncHandler(objectController.update)
+);
 
-router.delete('/:id', authMiddleware, validate(objectIdParamSchema), objectController.delete);
+router.delete(
+  '/:id',
+  authMiddleware,
+  validate(objectIdParamSchema),
+  asyncHandler(objectController.delete)
+);
 
 export default router;

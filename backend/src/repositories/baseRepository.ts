@@ -122,7 +122,7 @@ export abstract class BaseRepositoryImpl<T extends Model> implements BaseReposit
         savedItems.map(s => s.get(savedListAssociation.userIdField) as number)
       );
       records.forEach(record => {
-        (record as any).isSaved = savedIds.has(record.get('id') as number);
+        (record as T & { isSaved?: boolean }).isSaved = savedIds.has(record.get('id') as number);
       });
     }
 

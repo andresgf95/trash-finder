@@ -1,4 +1,4 @@
-import type { Request, Response, NextFunction } from 'express';
+import type { Request, Response, NextFunction, RequestHandler } from 'express';
 import { ZodError } from 'zod';
 import { ValidationError as SequelizeValidationError } from 'sequelize';
 import { createResponse, errorResponse } from '@utils/apiResponse';
@@ -116,8 +116,10 @@ export function notFoundHandler(req: Request, res: Response): void {
   errorResponse.notFound(res, 'NOT_FOUND', `Ruta ${req.method} ${req.path} non atopada`);
 }
 
-export function asyncHandler(fn: Function) {
-  return (req: Request, res: Response, next: NextFunction): void => {
-    Promise.resolve(fn(req, res, next)).catch(next);
+type Handler = (...args: Parameters<RequestHandler>) => unknown;
+
+export function asyncHandler(fn: Handler): RequestHandler {
+  return (req, res, next): void => {
+    void Promise.resolve(fn(req, res, next)).catch(next);
   };
 }

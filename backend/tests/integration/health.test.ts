@@ -20,6 +20,15 @@ describe('Health Check', () => {
     expect(response.body).toHaveProperty('timestamp');
     expect(response.body).toHaveProperty('uptime');
   });
+
+  it('GET /api/v1/ready should return 200 when the database is reachable', async () => {
+    const response = await request(app)
+      .get(`${env.API_PREFIX}/ready`)
+      .expect(200);
+
+    expect(response.body).toHaveProperty('status', 'ready');
+    expect(response.body).toHaveProperty('timestamp');
+  });
 });
 
 describe('Rate Limiting', () => {
