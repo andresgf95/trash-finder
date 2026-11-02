@@ -44,7 +44,7 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
   }
 
   if (error instanceof ZodError) {
-    const details = error.errors.map(e => ({
+    const details = error.issues.map(e => ({
       field: e.path.join('.'),
       message: e.message,
       code: e.code,

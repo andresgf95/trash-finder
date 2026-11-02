@@ -1,9 +1,9 @@
 import type { Request, Response, NextFunction } from 'express';
-import type { AnyZodObject } from 'zod';
+import type { ZodType } from 'zod';
 import { ZodError } from 'zod';
 import { errorResponse } from '@utils/apiResponse';
 
-export function validate(schema: AnyZodObject) {
+export function validate(schema: ZodType) {
   return (req: Request, res: Response, next: NextFunction): void => {
     void schema
       .parseAsync({ body: req.body, query: req.query, params: req.params })
@@ -12,7 +12,7 @@ export function validate(schema: AnyZodObject) {
   };
 }
 
-export function validateBody(schema: AnyZodObject) {
+export function validateBody(schema: ZodType) {
   return (req: Request, res: Response, next: NextFunction): void => {
     void schema
       .parseAsync(req.body)
@@ -24,24 +24,24 @@ export function validateBody(schema: AnyZodObject) {
   };
 }
 
-export function validateQuery(schema: AnyZodObject) {
+export function validateQuery(schema: ZodType) {
   return (req: Request, res: Response, next: NextFunction): void => {
     void schema
       .parseAsync(req.query)
       .then(value => {
-        req.query = value;
+        req.query = value as Request['query'];
         next();
       })
       .catch(error => handleValidationError(error, res, next));
   };
 }
 
-export function validateParams(schema: AnyZodObject) {
+export function validateParams(schema: ZodType) {
   return (req: Request, res: Response, next: NextFunction): void => {
     void schema
       .parseAsync(req.params)
       .then(value => {
-        req.params = value;
+        req.params = value as Request['params'];
         next();
       })
       .catch(error => handleValidationError(error, res, next));
@@ -50,7 +50,7 @@ export function validateParams(schema: AnyZodObject) {
 
 function handleValidationError(error: unknown, res: Response, next: NextFunction): void {
   if (error instanceof ZodError) {
-    const details = error.errors.map(err => ({
+    const details = error.issues.map(err => ({
       field: err.path.join('.'),
       message: err.message,
       code: err.code,

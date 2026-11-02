@@ -95,13 +95,14 @@ También se puede configurar PostgreSQL mediante `DB_HOST`, `DB_PORT`, `DB_NAME`
 `DB_USER` y `DB_PASSWORD` en lugar de `DB_URL`. En producción Sequelize exige
 TLS validado; usa `DB_SSL_CA` cuando el proveedor entregue una CA propia.
 
-La auditoría runtime actual detecta dependencias transitivas y directas que
-requieren cambios mayores para corregirse completamente (`zod`, `uuid`,
-`node-cron`, Sequelize y Swagger, entre otras). `bcrypt` ya está actualizado a
-la rama 6 y `sqlite3` queda fuera del runtime de producción, aunque debe
-mantenerse actualizado para el entorno de desarrollo. No se ejecuta
-`npm audit fix --force` de forma automática: cada actualización debe probarse
-contra las migraciones, JWT, uploads y la suite completa antes de incorporarse.
+La auditoría runtime actual detecta dependencias transitivas y directas
+moderadas que requieren cambios mayores para corregirse completamente
+(`uuid`, `node-cron`, Sequelize y Swagger, entre otras). `bcrypt` ya está
+actualizado a la rama 6 y `zod` a la rama 4; `sqlite3` queda fuera del runtime
+de producción, aunque debe mantenerse actualizado para el entorno de
+desarrollo. No se ejecuta `npm audit fix --force` de forma automática: cada
+actualización debe probarse contra las migraciones, JWT, uploads y la suite
+completa antes de incorporarse.
 
 El proceso inicia las tareas periódicas de limpieza de refresh tokens y
 reservas de trueques. El proceso detiene esas tareas durante el apagado

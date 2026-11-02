@@ -80,7 +80,7 @@ export const feedQuerySchema = z.object({
       .transform(Number)
       .pipe(z.number().min(1).max(100))
       .optional()
-      .default('20'),
+      .default(20),
   }),
 });
 
@@ -105,7 +105,7 @@ export const searchObjectsSchema = z.object({
       .transform(Number)
       .pipe(z.number().min(100).max(100000))
       .optional()
-      .default('5000'),
+      .default(5000),
     tags: z.string().max(500, 'Demasiadas etiquetas').optional(),
     cursor: z.string().optional(),
     limit: z
@@ -114,7 +114,7 @@ export const searchObjectsSchema = z.object({
       .transform(Number)
       .pipe(z.number().min(1).max(100))
       .optional()
-      .default('20'),
+      .default(20),
   }),
 });
 

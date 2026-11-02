@@ -2,11 +2,14 @@ import { z } from 'zod';
 
 export const updateProfileSchema = z.object({
   body: z.object({
-    theme: z
-      .enum(['light', 'dark'], { errorMap: () => ({ message: 'O tema debe ser light ou dark' }) })
-      .optional(),
-    customization: z.record(z.unknown()).optional(),
-    profileImageId: z.number().int().positive('ID de imaxe inválido').optional().nullable(),
+    theme: z.enum(['light', 'dark'], { message: 'O tema debe ser light ou dark' }).optional(),
+    customization: z.record(z.string(), z.unknown()).optional(),
+    profileImageId: z
+      .number()
+      .int()
+      .positive({ message: 'ID de imaxe inválido' })
+      .optional()
+      .nullable(),
     notificationPreferences: z
       .object({
         swap_created: z.boolean().optional(),

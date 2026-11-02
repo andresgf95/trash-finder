@@ -47,11 +47,6 @@ export const impactLeaderboardSchema = z.object({
   query: z.object({
     type: z.enum(['users', 'companies']).default('users'),
     period: z.enum(['week', 'month', 'year']).default('month'),
-    limit: z
-      .string()
-      .regex(/^\d+$/)
-      .transform(Number)
-      .pipe(z.number().min(1).max(100))
-      .default('10'),
+    limit: z.string().regex(/^\d+$/).transform(Number).pipe(z.number().min(1).max(100)).default(10),
   }),
 });
