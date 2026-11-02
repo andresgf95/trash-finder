@@ -3,6 +3,11 @@
 API HTTP de HALLA, construida con Node.js, Express, TypeScript, Sequelize y
 JWT. El backend se ejecuta como un proceso independiente del frontend.
 
+**Estado actual:** backend B2C circular estabilizado y validado. La suite
+actual contiene 202 pruebas correctas; las próximas tareas prioritarias son
+staging con PostgreSQL/TLS, reducción de warnings de lint y revisión controlada
+de vulnerabilidades transitivas.
+
 ## Requisitos
 
 - Node.js 20 o superior.

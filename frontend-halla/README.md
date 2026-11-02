@@ -3,6 +3,11 @@
 Aplicación web de HALLA construida con React, Vite, TypeScript y TanStack
 Query. Se desarrolla y compila de forma independiente del backend.
 
+**Estado actual:** frontend principal rediseñado con el sistema visual HALLA y
+conectado a los flujos B2C de feed, publicación, guardados, perfil, avisos,
+impacto, trueques y empresa. El siguiente paso recomendado es añadir pruebas
+end-to-end y optimizar el bundle mediante code splitting cuando corresponda.
+
 ## Requisitos
 
 - Node.js 20 o superior.

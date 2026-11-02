@@ -10,9 +10,16 @@ frontend web separados:
 - `backend/`: API Express con TypeScript, Sequelize y JWT.
 - `frontend-halla/`: aplicación React con Vite, TypeScript y TanStack Query.
 - `HALLA_MASTER_PLAN.md`: decisiones de producto, arquitectura y roadmap.
+- `MEMORY.md`: contexto operativo actualizado para retomar el desarrollo.
 - `.github/workflows/ci.yml`: pipeline de lint, compilación, pruebas y migraciones.
 
 ## Estado actual
+
+**Fase actual: cierre de la consolidación B2C y del rebranding frontend.**
+El producto ya tiene el núcleo circular implementado y el frontend principal
+alineado con el sistema visual HALLA. El trabajo inmediato debe centrarse en
+calidad, observabilidad, pruebas end-to-end y preparación de staging antes de
+añadir nuevas reglas de negocio.
 
 El núcleo B2C y el dominio circular están implementados y validados:
 
@@ -31,11 +38,24 @@ El núcleo B2C y el dominio circular están implementados y validados:
 - health checks, request IDs y logs de error estructurados;
 - validación de imágenes mediante firmas binarias y almacenamiento no expuesto.
 
-La última validación local produjo **202 pruebas correctas**, cobertura backend
-de aproximadamente **79,6% de statements y 81,1% de líneas**, build correcto
-de backend y frontend, y migraciones SQLite ejecutables desde una base limpia.
-El lint frontend no presenta errores; mantiene únicamente advertencias no
-bloqueantes heredadas.
+La última validación local produjo **202 pruebas correctas**, build correcto de
+backend y frontend, typecheck correcto en ambas aplicaciones y migraciones
+SQLite ejecutables desde una base limpia. El lint no presenta errores
+bloqueantes. Persisten advertencias no bloqueantes en `AuthProvider`,
+`ThemeProvider` y `RegisterPage`, además de vulnerabilidades transitivas del
+backend que requieren una actualización controlada y no un `npm audit fix
+--force` automático.
+
+### Entregas recientes
+
+- `a916eed`: limpieza de módulos históricos `.mjs`, dependencias y configuración
+  de almacenamiento obsoleta.
+- `37597eb`: rebranding de perfil, avisos, impacto, trueques y empresa.
+- Preview visual disponible durante desarrollo en `http://localhost:5188`.
+
+Las rutas principales ya rediseñadas y conectadas son `/`, `/search`, `/saved`,
+`/create`, `/object/:id`, `/profile`, `/swaps`, `/company`, `/impact` y
+`/notifications`.
 
 ## Arquitectura
 
@@ -343,21 +363,24 @@ true`) y configurar `DB_SSL_CA` cuando el proveedor lo requiera.
 
 ## Decisiones pendientes
 
-El siguiente bloque de trabajo no debe comenzar añadiendo más dominio sin
-resolver estas decisiones:
+El siguiente bloque de trabajo recomendado, por orden, es:
 
-1. Seleccionar proveedor de correo y/o push.
-2. Definir consentimiento y límites de cada canal externo.
-3. Ejecutar entregas externas de forma asíncrona y reintentable.
-4. Reducir las advertencias de lint heredadas.
-5. Elegir proveedor de staging, almacenamiento cloud y observabilidad externa.
-6. Añadir pruebas end-to-end del frontend.
-7. Evaluar si el leaderboard debe depender sólo de métricas materializadas o
+1. Añadir pruebas end-to-end del frontend para autenticación, feed, publicación,
+   guardados y flujo de trueque.
+2. Reducir advertencias de lint de alto valor sin desactivar reglas globales.
+3. Preparar staging con PostgreSQL, almacenamiento persistente, HTTPS,
+   observabilidad y un único scheduler activo.
+4. Evaluar y actualizar vulnerabilidades runtime del backend de forma
+   compatible, separando las dependencias de desarrollo cuando sea posible.
+5. Seleccionar proveedor de correo/push, definir consentimiento y diseñar
+   entregas asíncronas reintentables.
+6. Confirmar si el leaderboard debe depender sólo de métricas materializadas o
    de eventos de transferencia completada.
 
 ## Documentación relacionada
 
 - `HALLA_MASTER_PLAN.md`: visión, decisiones estratégicas y roadmap.
+- `MEMORY.md`: memoria técnica y punto de reanudación.
 - `backend/README.md`: notas específicas del backend.
 - `frontend-halla/README.md`: notas específicas del frontend.
 - `.env.example` en cada aplicación: variables de entorno disponibles.

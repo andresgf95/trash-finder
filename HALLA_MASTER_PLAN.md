@@ -1,5 +1,10 @@
 # HALLA_MASTER_PLAN.md - Documento Maestro del Proyecto
 
+> **Estado consolidado: 2 de noviembre de 2026.** HALLA se encuentra en la
+> fase de cierre de la consolidación B2C y del rebranding frontend. El núcleo
+> circular está implementado; la prioridad actual es calidad, pruebas
+> end-to-end, staging y reducción de deuda técnica antes de ampliar el dominio.
+
 Este documento es el híbrido PRD (Product Requirements Document) y ADR (Architecture Decision Record) del proyecto **HALLA**. Sirve como "fuente de la verdad" para desarrolladores y agentes de IA. Debe ser consultado al inicio de cada sesión para cargar el contexto técnico y estratégico.
 
 ---
@@ -53,8 +58,9 @@ Para no saturar al usuario, se establece un sistema de colores estricto por tipo
 *   **Configuración:** Manejo de errores estructurado, Swagger autogenerado, Auth robusto con JWT (Access/Refresh tokens) y Rate Limiting ajustado para entornos de test.
 *   **Mapeo de Datos:** El backend opera con `snake_case` (usando `underscored: true` en Sequelize), pero las respuestas de las APIs y los tipos de TypeScript deben mapearse a `camelCase` para el consumo del Frontend.
 
-### 3.2 Cambios Pendientes en el Esquema (Para soportar Economía Circular Integral)
-Para evolucionar de la app de "Objetos perdidos" al "Hub Circular", se deben ejecutar las siguientes migraciones en Sequelize:
+### 3.2 Cambios de Esquema Ejecutados
+La evolución desde la aplicación inicial de objetos perdidos al hub circular ya
+está reflejada en 21 migraciones ejecutadas y probadas:
 *   **Tabla `Objects` (Modificación):** Añadir columna `type` (ENUM: `street_find`, `giveaway`, `swap`, `business_excess`), FK `company_id`, e info de impacto (`estimated_weight_kg`, `estimated_co2e_kg`).
 *   **Tabla `Companies` (Nueva):** Para gestionar entidades B2B (id, nombre, slug, logo, plan_pro, métricas acumuladas de donación).
 *   **Tabla `Swaps` (Nueva):** Para gestionar el flujo bilateral del trueque (`proposer_id`, `receiver_id`, `offered_object_id`, `wanted_object_id`, `status`).
@@ -68,7 +74,8 @@ Para evolucionar de la app de "Objetos perdidos" al "Hub Circular", se deben eje
     * Routing: React Router 7.
     *   Estilos: Tailwind CSS.
     *   Gestión de Estado Servidor/API: TanStack Query v5.
-    *   Gestión de Estado Cliente (Auth/UI): Zustand.
+    *   Gestión de Estado Cliente: React Context para autenticación/tema y estado
+        local de componentes. Zustand no forma parte de las dependencias activas.
     * Formularios: React Hook Form.
     * Notificaciones visuales: Sonner.
 
@@ -94,20 +101,33 @@ Para evolucionar de la app de "Objetos perdidos" al "Hub Circular", se deben eje
 15. Las preferencias se editan desde el perfil y se respetan al crear notificaciones; el próximo paso externo requiere proveedor y consentimiento de canal.
 
 ### 4.2 Estado de implementación
-La aplicación B2C principal está implementada en `frontend-halla` y conectada con las rutas backend existentes. Las APIs de `swaps`, `companies` e `impact` ya disponen de rutas, controladores, servicios y pruebas de integración. La siguiente prioridad es convertirlas en flujos completos de producto, no añadir más endpoints aislados.
+La aplicación B2C principal está implementada en `frontend-halla` y conectada
+con las rutas backend existentes. Las APIs de `swaps`, `companies` e `impact`
+disponen de rutas, controladores, servicios, hooks, pantallas y pruebas de
+integración. El rebranding visual se ha aplicado al shell, feed, publicación,
+detalle, login, registro, guardados, perfil, avisos, impacto, trueques y
+empresa.
+
+La limpieza técnica reciente eliminó módulos históricos `.mjs`, dependencias no
+utilizadas y referencias a MinIO/YAMLJS que no tenían implementación activa.
+El almacenamiento soportado actualmente es local mediante `UPLOAD_DIR`; no se
+debe documentar un driver MinIO hasta que exista una implementación real.
 
 ### 4.3 Siguientes pasos
 Cualquier agente o desarrollador que asuma el proyecto debe proceder en este orden:
 
-1.  **Cerrar contratos y dominio:** mantener el tipo real de cada objeto, respuestas HTTP envueltas de forma consistente y estados de swap alineados entre backend y frontend.
-2.  **Endurecer trueques:** aplicar transacciones, impedir la reutilización de objetos en swaps activos y completar la transición `accepted` → `completed`.
-3.  **Preparar confianza e impacto:** la verificación empresarial ya requiere solicitud y aprobación administrativa; las métricas cuentan con materialización idempotente mensual mediante `npm run impact:materialize`.
-4.  **Mejorar observabilidad y entrega:** reemplazar avisos relevantes de lint, ejecutar CI en GitHub y preparar staging; la cobertura y los health checks ya están instrumentados.
-5.  **Completar producto circular:** convertir los hooks tipados en pantallas de swaps, empresas e impacto y decidir expiración automática y confirmación bilateral antes de ampliar el alcance comercial.
-6.  **Cerrar reglas de operación de trueques:** añadir expiración automática de reservas y confirmar si la finalización requiere confirmación independiente de ambas partes.
-7. **Consolidar confianza del intercambio:** añadir notificaciones de expiración/confirmación y métricas de conversión del ciclo `accepted` → `completed`.
-8. **Evolucionar comunicación:** las preferencias internas ya están implementadas; el siguiente paso es seleccionar proveedor de correo/push y proyectar estos eventos persistidos a canales externos.
-9. **Preparar canales externos:** seleccionar proveedor de correo/push, definir consentimiento y ejecutar entregas asíncronas fuera de la transacción principal.
+1. **Añadir pruebas E2E frontend:** cubrir login, feed, publicación, guardados y
+   acciones principales de trueque contra una API de prueba.
+2. **Reducir deuda de lint:** priorizar `AuthProvider`, `ThemeProvider`,
+   `RegisterPage`, handlers async y tipos `any` de alto impacto.
+3. **Preparar staging:** PostgreSQL con TLS, almacenamiento persistente,
+   frontend estático con fallback SPA, CORS explícito y un único scheduler.
+4. **Revisar dependencias vulnerables:** actualizar runtime de forma controlada,
+   sin usar `npm audit fix --force` sin una migración compatible.
+5. **Diseñar canales externos:** proveedor de correo/push, consentimiento,
+   entregas asíncronas, reintentos e idempotencia.
+6. **Validar métricas de producto:** confirmar el modelo del leaderboard y
+   definir las métricas North Star que se medirán en staging.
 
 ### 4.4 Reglas Operativas
 > **Nota para IAs:** Todas las decisiones de sintaxis, reglas de linting y uso de librerías están delegadas en el archivo secundario `agents.md` o `.cursorrules`. Consultar ese archivo para detalles de implementación (ej. prohibición del tipo `any`, uso estricto de camelCase, directrices Tailwind). El estado real del repositorio se compone de aplicaciones npm independientes (`backend` y `frontend-halla`); no asumir una configuración pnpm-workspace que no exista en el árbol actual.
@@ -163,8 +183,10 @@ Para soportar la economía circular, necesitamos añadir una columna `type` a lo
 
 ## 6. Frontend: Arquitectura Actualizada (Feature-First)
 
-### 6.1 Estructura de Features
-El código se organizará en `src/features/` para mantener la modularidad:
+### 6.1 Evolución futura de Features
+La aplicación actual mantiene una estructura estable por páginas, componentes,
+providers y hooks. Una migración futura a `src/features/` puede evaluarse cuando
+el volumen de producto lo justifique, pero no es una tarea inmediata:
 *   `feed/`: Feed unificado + filtros + mapa[cite: 27].
 *   `create/`: Sub-flujos para `hallazgo/`, `donation/`, `swap/`, `business/`[cite: 27].
 *   `swap/`: Gestión de trueques y chat[cite: 27].
@@ -204,18 +226,18 @@ export type AnyObject = StreetFind | Giveaway | Swap | BusinessExcess;
 
 | # | Tarea | Descripción | Done |
 | :--- | :--- | :--- | :--- |
-| **1** | **Repo init** | `npm create vite@latest halla -- --template react-ts` + Tailwind + TanStack Query + React Router + Zustand | ◻ |
-| **2** | **Design System** | Storybook + `Button`, `Card`, `Input`, `Modal`, `Toast`, `FAB`, `BottomNav`, `Tag`, `Pin`, `Badge`, `Avatar`, `Chip`, `MapPin` | ◻ |
-| **3** | **Config API** | Axios instance + interceptors (auth, error handling) + TanStack Query setup + Query Keys factory | ◻ |
-| **4** | **Auth Flow** | Login/Register + JWT storage (access + refresh) + `useAuth` hook + Protected routes | ◻ |
-| **5** | **Layout Shell** | `AppLayout` (Header + BottomNav + Outlet) + Providers (Query, Auth, Theme, Toaster) | ◻ |
-| **6** | **Feed Feature** | `ObjectCard` (4 tipos visuales), `FeedList` (infinite scroll), `FeedFilters` (chips + mapa toggle), `useFeed` hook | ◻ |
-| **7** | **Create Feature** | 4 sub-flujos: `HallazgoFlow`, `DonationFlow`, `SwapFlow`, `BusinessFlow` + `LocationPicker` + `ImagePicker` | ◻ |
-| **8** | **Map Feature** | `MapView` (Leaflet + clusters) + `FilterSheet` + `Pin` components por tipo | ◻ |
-| **9** | **Impact Dashboard** | `ImpactCard` (usuario), `CompanyImpactDashboard` (empresa), `ImpactLeaderboard` | ◻ |
-| **10** | **Swap Feature** | `SwapCard`, `SwapList`, `SwapDetail`, `Chat` (básico) | ◻ |
-| **11** | **Company Feature**| `CompanyProfile`, `VerificationFlow`, `Certificates`, `Analytics` | ◻ |
-| **12** | **CI/CD** | GitHub Actions (lint, typecheck, test, build, deploy preview) + Sentry + Playwright | ◻ |
+| **1** | **Repo init** | Vite + Tailwind + TanStack Query + React Router | ✅ |
+| **2** | **Design System** | Sistema visual HALLA en Tailwind, tokens, botones, tarjetas, navegación y patrones de estado; Storybook aún pendiente | ◐ |
+| **3** | **Config API** | Axios instance + interceptors (auth, error handling) + TanStack Query setup + Query Keys factory | ✅ |
+| **4** | **Auth Flow** | Login/Register + JWT storage (access + refresh) + `useAuth` hook + Protected routes | ✅ |
+| **5** | **Layout Shell** | Header + BottomNav + Outlet + providers de Query, Auth, Theme y Toaster | ✅ |
+| **6** | **Feed Feature** | ObjectCard, feed, búsqueda, filtros, guardados y mapa | ✅ |
+| **7** | **Create Feature** | Publicación guiada con tipo, imágenes, ubicación y FormData | ✅ |
+| **8** | **Map Feature** | Vista de mapa integrada en feed y navegación de retorno; clustering avanzado pendiente | ◐ |
+| **9** | **Impact Dashboard** | Impacto de usuario/global y leaderboard | ✅ |
+| **10** | **Swap Feature** | Lista, métricas, aceptar, rechazar, cancelar y completar | ✅ |
+| **11** | **Company Feature**| Perfil/dashboard y solicitud de verificación | ✅ |
+| **12** | **CI/CD** | Pipeline de calidad; faltan E2E, staging y observabilidad externa | ◐ |
 
 ---
 
@@ -228,5 +250,5 @@ export type AnyObject = StreetFind | Giveaway | Swap | BusinessExcess;
 | **Backend** | Migraciones 11-15 ejecutables + modelos B2C y circulares | ✅ |
 | **Frontend** | Repo inicializado + Auth + Feed + páginas base | ✅ |
 | **API Contract**| Endpoints B2C tipados + OpenAPI backend | ✅ |
-| **CI/CD** | Pipeline passing (lint, typecheck, test, build) | ◻ |
+| **CI/CD** | Pipeline de calidad passing; deploy preview y E2E aún pendientes | ◐ |
 | **Storybook** | Design System documentado (Button, Card, Tag, Pin, FAB) | ◻ |
