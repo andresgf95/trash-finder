@@ -195,6 +195,7 @@ export interface ObjectFeedItem {
   location: Location | null
   files: ObjectFile[]
   isSaved: boolean
+  availability?: 'available' | 'reserved' | 'transferred'
   images?: string[]
   tags?: string[]
   company?: Company
@@ -293,6 +294,7 @@ export interface SavedListItem {
 
 export interface SwapData {
   offeredObjectId: number
+  wantedObjectId?: number
   wantedDescription?: string
   wantedTags?: string[]
 }

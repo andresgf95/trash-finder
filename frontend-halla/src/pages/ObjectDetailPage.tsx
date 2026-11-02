@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { FiArrowLeft, FiBriefcase, FiCheck, FiHeart, FiMapPin, FiMessageCircle, FiShare2, FiUser } from 'react-icons/fi'
+import { FiArrowLeft, FiBriefcase, FiCheck, FiHeart, FiMapPin, FiMessageCircle, FiShare2, FiUser, FiX } from 'react-icons/fi'
 import { toast } from 'sonner'
-import { useAddToSaved, useCheckSaved, useObject, useRemoveFromSaved } from '../api/hooks'
+import { useAddToSaved, useCheckSaved, useCreateSwap, useFeed, useObject, useRemoveFromSaved } from '../api/hooks'
+import { useAuth } from '../providers/useAuth'
 
 const typeLabels = {
   street_find: 'Hallazgo',
@@ -15,11 +16,17 @@ export function ObjectDetailPage() {
   const { id } = useParams()
   const navigate = useNavigate()
   const objectId = Number(id)
+  const { user } = useAuth()
   const { data, isLoading, isError } = useObject(objectId)
+  const userObjects = useFeed({ userId: user?.id, limit: 20 }, undefined, !!user?.id)
   const savedQuery = useCheckSaved(objectId)
   const addToSaved = useAddToSaved()
   const removeFromSaved = useRemoveFromSaved()
   const [activeImage, setActiveImage] = useState(0)
+  const [swapFormOpen, setSwapFormOpen] = useState(false)
+  const [offeredObjectId, setOfferedObjectId] = useState('')
+  const [wantedDescription, setWantedDescription] = useState('')
+  const createSwap = useCreateSwap()
 
   if (isLoading) {
     return <div className="container py-16 text-center text-text-secondary">Cargando objeto...</div>
@@ -47,10 +54,37 @@ export function ObjectDetailPage() {
         await addToSaved.mutateAsync(object.id)
         toast.success('Guardado para después')
       }
+
       await savedQuery.refetch()
     } catch (error) {
       console.error(error)
       toast.error('No se pudo actualizar tus guardados')
+    }
+
+  }
+
+  const availableSwapObjects = userObjects.data?.pages
+    .flatMap((page) => page.objects)
+    .filter((item) => item.id !== object.id && item.type === 'swap' && item.availability === 'available') ?? []
+
+  const handleSwapSubmit = async () => {
+    if (!offeredObjectId) {
+      toast.error('Elige qué objeto quieres ofrecer')
+      return
+    }
+
+    try {
+      await createSwap.mutateAsync({
+        offeredObjectId: Number(offeredObjectId),
+        wantedObjectId: object.id,
+        wantedDescription: wantedDescription.trim() || undefined,
+      })
+      setSwapFormOpen(false)
+      setOfferedObjectId('')
+      setWantedDescription('')
+      toast.success('Propuesta enviada')
+    } catch {
+      toast.error('No se pudo enviar la propuesta')
     }
   }
 
@@ -118,15 +152,57 @@ export function ObjectDetailPage() {
 
           <div className="mt-7 flex flex-col gap-3">
             {object.type === 'swap' ? (
-              <button type="button" className="btn-primary w-full"><FiMessageCircle /> Proponer un trueque</button>
+              <button
+                type="button"
+                className="btn-primary w-full"
+                onClick={() => {
+                  if (!user) {
+                    toast.error('Inicia sesión para proponer un trueque')
+                    return
+                  }
+                  setSwapFormOpen(true)
+                }}
+              >
+                <FiMessageCircle /> Proponer un trueque
+              </button>
             ) : (
-              <button type="button" className="btn-primary w-full"><FiMessageCircle /> Me interesa</button>
+              <button type="button" className="btn-primary w-full" onClick={() => toast.info('La mensajería estará disponible en una próxima fase.')}>
+                <FiMessageCircle /> Me interesa
+              </button>
             )}
             <button type="button" onClick={() => { void navigator.clipboard?.writeText(window.location.href); toast.success('Enlace copiado') }} className="btn-secondary w-full"><FiShare2 /> Compartir</button>
           </div>
           <p className="mt-4 flex items-center justify-center gap-2 text-center text-xs text-text-secondary"><FiCheck className="text-primary-700" /> Habla siempre dentro de HALLA y acuerda el punto de encuentro.</p>
         </section>
       </div>
+
+      {swapFormOpen && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-4 backdrop-blur-sm sm:items-center">
+          <div className="w-full max-w-lg rounded-[2rem] bg-cream p-6 shadow-card-hover sm:p-8">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="eyebrow">Nueva propuesta</p>
+                <h2 className="display-font mt-2 text-2xl font-bold text-ink">¿Qué ofreces a cambio?</h2>
+                <p className="mt-2 text-sm text-text-secondary">Elige uno de tus objetos publicados como trueque.</p>
+              </div>
+              <button type="button" onClick={() => setSwapFormOpen(false)} className="rounded-2xl p-2 text-text-secondary hover:bg-white hover:text-ink" aria-label="Cerrar"><FiX /></button>
+            </div>
+            <label className="label mt-6">Objeto que ofreces</label>
+            <select value={offeredObjectId} onChange={(event) => setOfferedObjectId(event.target.value)} className="input mt-1.5">
+              <option value="">Selecciona un objeto</option>
+              {availableSwapObjects.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
+            </select>
+            {userObjects.isLoading && <p className="mt-2 text-sm text-text-secondary">Cargando tus objetos...</p>}
+            {!userObjects.isLoading && availableSwapObjects.length === 0 && <p className="mt-2 text-sm text-text-secondary">No tienes objetos disponibles para intercambiar. Publica uno como trueque primero.</p>}
+            <label className="label mt-5">Mensaje opcional</label>
+            <textarea value={wantedDescription} onChange={(event) => setWantedDescription(event.target.value)} className="input mt-1.5 min-h-24" placeholder="Cuéntale qué te gustaría intercambiar..." maxLength={1000} />
+            <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+              <button type="button" onClick={() => setSwapFormOpen(false)} className="btn-secondary">Cancelar</button>
+              <button type="button" onClick={() => void handleSwapSubmit()} className="btn-primary" disabled={createSwap.isPending || availableSwapObjects.length === 0}>{createSwap.isPending ? 'Enviando...' : 'Enviar propuesta'}</button>
+            </div>
+          </div>
+        </div>
+      )}
     </article>
   )
 }

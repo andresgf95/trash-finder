@@ -91,12 +91,13 @@ export function useAuth() {
 // Feed hooks
 type InfiniteObjectOptions = UseInfiniteQueryOptions<ObjectFeedResponse, Error, InfiniteData<ObjectFeedResponse, string | undefined>, readonly unknown[], string | undefined>
 
-export function useFeed(params: { cursor?: string; limit?: number; userId?: number } = {}, options?: InfiniteObjectOptions) {
+export function useFeed(params: { cursor?: string; limit?: number; userId?: number } = {}, options?: InfiniteObjectOptions, enabled = true) {
   return useInfiniteQuery({
     queryKey: ['feed', 'list', params],
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) => api.objects.getFeed({ ...params, cursor: pageParam as string | undefined }),
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+    enabled,
     staleTime: 30 * 1000,
     ...options,
   })
