@@ -18,12 +18,11 @@ async function startServer(): Promise<void> {
       console.log(`🔗 Health check: http://localhost:${env.PORT}${env.API_PREFIX}/health`);
     });
 
-    if (env.NODE_ENV !== 'test') {
-      startCleanupTasks();
-    }
+    const stopCleanupTasks = env.NODE_ENV !== 'test' ? startCleanupTasks() : () => undefined;
 
     const gracefulShutdown = async (signal: string): Promise<void> => {
       console.log(`\n📴 ${signal} received. Starting graceful shutdown...`);
+      stopCleanupTasks();
 
       server.close(async () => {
         console.log('🔌 HTTP server closed');

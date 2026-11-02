@@ -15,6 +15,10 @@ const env = getEnv();
 export function createApp(): express.Application {
   const app = express();
 
+  if (env.TRUST_PROXY) {
+    app.set('trust proxy', 1);
+  }
+
   app.use((req, res, next) => {
     const requestId = req.header('x-request-id') || randomUUID();
     res.setHeader('x-request-id', requestId);

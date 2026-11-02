@@ -389,6 +389,11 @@ El siguiente bloque de trabajo recomendado, por orden, es:
 6. Confirmar si el leaderboard debe depender sólo de métricas materializadas o
    de eventos de transferencia completada.
 
+La configuración y el procedimiento de despliegue de staging están descritos
+en [`backend/STAGING_RUNBOOK.md`](./backend/STAGING_RUNBOOK.md). El backend
+rechaza configuraciones de producción que usen SQLite, localhost como frontend
+o una allowlist CORS no explícita.
+
 ## Documentación relacionada
 
 - `HALLA_MASTER_PLAN.md`: visión, decisiones estratégicas y roadmap.

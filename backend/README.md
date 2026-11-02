@@ -4,9 +4,8 @@ API HTTP de HALLA, construida con Node.js, Express, TypeScript, Sequelize y
 JWT. El backend se ejecuta como un proceso independiente del frontend.
 
 **Estado actual:** backend B2C circular estabilizado y validado. La suite
-actual contiene 202 pruebas correctas; las próximas tareas prioritarias son
-staging con PostgreSQL/TLS, reducción de warnings de lint y revisión controlada
-de vulnerabilidades transitivas.
+actual contiene 203 pruebas correctas; la preparación operativa de staging se
+documenta en [`STAGING_RUNBOOK.md`](./STAGING_RUNBOOK.md).
 
 ## Requisitos
 
@@ -91,25 +90,26 @@ También se puede configurar PostgreSQL mediante `DB_HOST`, `DB_PORT`, `DB_NAME`
 TLS validado; usa `DB_SSL_CA` cuando el proveedor entregue una CA propia.
 
 El proceso inicia las tareas periódicas de limpieza de refresh tokens y
-reservas de trueques. Usa un supervisor de procesos y evita ejecutar varias
-réplicas con las tareas activas sin una estrategia de coordinación.
+reservas de trueques. El proceso detiene esas tareas durante el apagado
+graceful. Usa un supervisor de procesos y evita ejecutar varias réplicas con
+las tareas activas sin una estrategia de coordinación.
 
 ## Scripts
 
-| Script | Uso |
-| --- | --- |
-| `npm run dev` | Servidor de desarrollo con hot reload |
-| `npm run typecheck` | Validar TypeScript sin generar archivos |
-| `npm run build` | Compilar TypeScript en `dist/` |
-| `npm start` | Ejecutar `dist/server.js` |
-| `npm test` | Ejecutar pruebas Jest |
-| `npm run test:coverage` | Ejecutar pruebas con cobertura |
-| `npm run lint` | Ejecutar ESLint |
-| `npm run db:migrate` | Aplicar migraciones pendientes |
-| `npm run db:migrate:status` | Consultar migraciones |
-| `npm run db:migrate:down` | Revertir la última migración |
-| `npm run db:seed` | Crear datos de prueba; sólo desarrollo |
-| `npm run impact:materialize` | Materializar métricas de impacto |
+| Script                       | Uso                                     |
+| ---------------------------- | --------------------------------------- |
+| `npm run dev`                | Servidor de desarrollo con hot reload   |
+| `npm run typecheck`          | Validar TypeScript sin generar archivos |
+| `npm run build`              | Compilar TypeScript en `dist/`          |
+| `npm start`                  | Ejecutar `dist/server.js`               |
+| `npm test`                   | Ejecutar pruebas Jest                   |
+| `npm run test:coverage`      | Ejecutar pruebas con cobertura          |
+| `npm run lint`               | Ejecutar ESLint                         |
+| `npm run db:migrate`         | Aplicar migraciones pendientes          |
+| `npm run db:migrate:status`  | Consultar migraciones                   |
+| `npm run db:migrate:down`    | Revertir la última migración            |
+| `npm run db:seed`            | Crear datos de prueba; sólo desarrollo  |
+| `npm run impact:materialize` | Materializar métricas de impacto        |
 
 ## Salud y documentación
 

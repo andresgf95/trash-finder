@@ -2,8 +2,8 @@ import cron from 'node-cron';
 import { authService } from '@services/authService';
 import { swapService } from '@services/swapService';
 
-export function startCleanupTasks(): void {
-  cron.schedule('0 * * * *', async () => {
+export function startCleanupTasks(): () => void {
+  const tokenCleanup = cron.schedule('0 * * * *', async () => {
     try {
       const deleted = await authService.cleanupExpiredTokens();
       if (deleted > 0) {
@@ -14,7 +14,7 @@ export function startCleanupTasks(): void {
     }
   });
 
-  cron.schedule('*/15 * * * *', async () => {
+  const swapCleanup = cron.schedule('*/15 * * * *', async () => {
     try {
       const expired = await swapService.expireAcceptedReservations();
       if (expired > 0) {
@@ -26,4 +26,10 @@ export function startCleanupTasks(): void {
   });
 
   console.log('⏰ Cleanup tasks scheduled');
+
+  return () => {
+    tokenCleanup.stop();
+    swapCleanup.stop();
+    console.log('⏹️ Cleanup tasks stopped');
+  };
 }
