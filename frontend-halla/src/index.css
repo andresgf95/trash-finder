@@ -92,6 +92,22 @@
   }
 }
 
+/* Leaflet renders its own controls and tiles outside the Tailwind component layer. */
+.halla-map-marker {
+  border: 0;
+  background: transparent;
+}
+
+.halla-map-marker span {
+  display: block;
+  width: 22px;
+  height: 22px;
+  border: 3px solid #fff;
+  border-radius: 9999px;
+  background: var(--marker-color, #2e7d32);
+  box-shadow: 0 2px 8px rgb(23 33 29 / 35%);
+}
+
 @layer utilities {
   .text-balance {
     text-wrap: balance;

@@ -3,6 +3,7 @@ export interface User {
   userName: string
   email: string
   karma: number
+  role?: 'user' | 'moderator' | 'admin'
   createdAt: string
   profile?: {
     theme: 'light' | 'dark'
@@ -57,8 +58,8 @@ export interface Location {
   id: number
   objectId: number
   description: string
-  latitude: number
-  longitude: number
+  latitude: number | null
+  longitude: number | null
   createdAt: string
   updatedAt: string
 }
@@ -103,6 +104,8 @@ export interface BaseObject {
   createdAt: string
   updatedAt: string
   availability?: 'available' | 'reserved' | 'transferred'
+  moderationStatus?: 'pending' | 'approved' | 'rejected'
+  moderationReviewNote?: string | null
   author: {
     id: number
     userName: string
@@ -120,12 +123,6 @@ export interface BaseObject {
   files: ObjectFile[]
   isSaved?: boolean
   distance?: number
-  impact?: {
-    co2eKg: number
-    weightKg: number
-    waterLiters: number
-    livesExtendedYears: number
-  }
 }
 
 export interface StreetFind extends BaseObject {
@@ -196,6 +193,11 @@ export interface ObjectFeedItem {
   files: ObjectFile[]
   isSaved: boolean
   availability?: 'available' | 'reserved' | 'transferred'
+  companyId?: number | null
+  category?: 'stock' | 'furniture' | 'materials' | 'packaging' | 'other' | null
+  expiryDate?: string | null
+  moderationStatus?: 'pending' | 'approved' | 'rejected'
+  moderationReviewNote?: string | null
   images?: string[]
   tags?: string[]
   company?: Company
@@ -241,6 +243,7 @@ export interface SearchParams extends PaginationParams {
   longitude?: number
   radius?: number
   tags?: string
+  type?: ObjectType
 }
 
 export interface FeedParams extends PaginationParams {
@@ -254,11 +257,14 @@ export interface CreateObjectData {
   description: string
   location: {
     description: string
-    latitude: number
-    longitude: number
+    latitude: number | null
+    longitude: number | null
   }
   files: globalThis.File[]
   type?: 'street_find' | 'giveaway' | 'swap' | 'business_excess'
+  companyId?: number
+  category?: 'stock' | 'furniture' | 'materials' | 'packaging' | 'other'
+  expiryDate?: string
 }
 
 export interface UpdateObjectData {
@@ -266,8 +272,8 @@ export interface UpdateObjectData {
   description?: string
   location?: {
     description: string
-    latitude: number
-    longitude: number
+    latitude: number | null
+    longitude: number | null
   }
 }
 
@@ -343,10 +349,14 @@ export interface Notification {
 export interface NotificationListResponse {
   notifications: Notification[]
   unreadCount: number
+  nextCursor: string | null
+  hasMore: boolean
 }
 
 export interface SwapListResponse {
   swaps: SwapRecord[]
+  nextCursor: string | null
+  hasMore: boolean
 }
 
 export interface CompanyData {
@@ -366,15 +376,6 @@ export interface CompanyDashboard extends Company {
   impact?: ImpactMetrics
 }
 
-export interface LeaderboardEntry {
-  entityType: 'user' | 'company'
-  entityId: number
-  periodStart: string
-  objectsCount: number
-  totalKg: number
-  co2eKg: number
-}
-
 export interface Company {
   id: number
   name: string
@@ -391,16 +392,27 @@ export interface Company {
   verificationStatus?: VerificationStatus
   verificationRequestedAt?: string | null
   verifiedAt?: string | null
+  verificationReviewNote?: string | null
+  verificationReviewedAt?: string | null
+}
+
+export type ModerationDecision =
+  | { decision: 'approved' }
+  | { decision: 'rejected'; reason: string }
+
+export interface CompanyVerificationQueueItem extends Company {
+  user: { id: number; userName: string; email: string } | null
+}
+
+export interface ModerationQueueResponse<T> {
+  items: T[]
+  nextCursor: string | null
+  hasMore: boolean
 }
 
 export interface ImpactMetrics {
   objectsCount: number
-  totalKg: number
-  co2eKg: number
-  wasteKg: number
-  waterLiters: number
-  livesExtendedYears: number
-  weightKg?: number
+  completedSwapsCount?: number
 }
 
 export interface ReportData {

@@ -1,6 +1,6 @@
 # HALLA - Memoria técnica del proyecto
 
-> Última actualización: 3 de noviembre de 2026.
+> Última actualización: 16 de diciembre de 2026.
 
 ## Punto actual
 
@@ -10,8 +10,8 @@ publicación, descubrimiento, guardados, reportes, empresas, impacto,
 notificaciones y trueques con reserva, expiración y confirmación bilateral.
 
 La prioridad no es añadir más endpoints de dominio. El siguiente ciclo debe
-cerrar calidad y operación: pruebas end-to-end frontend, reducción de deuda de
-lint, staging con PostgreSQL/TLS y revisión controlada de dependencias.
+cerrar calidad y operación: staging con PostgreSQL/TLS, validación con un
+proveedor S3, reducción de deuda de lint y validación hiperlocal de demanda.
 
 ## Arquitectura vigente
 
@@ -24,8 +24,13 @@ lint, staging con PostgreSQL/TLS y revisión controlada de dependencias.
   React Hook Form y Sonner.
 - Estado cliente: React Context y estado local; Zustand no está instalado ni se
   utiliza.
-- Almacenamiento activo: archivos locales mediante `UPLOAD_DIR`. No existe un
-  driver MinIO/S3 activo.
+- Almacenamiento: `FILE_STORAGE_DRIVER=local` o compatible con S3. El driver
+  S3 se ha probado por configuración y tipos, no con un proveedor real.
+- Búsqueda: filtros por tipo, texto y radio; compartir coordenadas es optativo
+  y se redondean a tres decimales. El mapa usa teselas OSM por defecto y el
+  proveedor recibe IP y área visible.
+- Excedentes B2B: publicación vinculada a una empresa propiedad del usuario,
+  con categoría y fecha de expiración opcional.
 
 ## Funcionalidad implementada
 
@@ -62,10 +67,10 @@ http://localhost:5188
 
 - Backend: `npm run typecheck` correcto.
 - Backend: `npm run build` correcto.
-- Backend: 15 suites y 203 tests correctos.
+- Backend: 18 suites y 218 tests correctos.
 - Frontend: `npm run typecheck` correcto.
 - Frontend: `npm run build` correcto.
-- Frontend E2E: 9 pruebas Playwright correctas.
+- Frontend E2E: 12 pruebas Playwright correctas.
 - Frontend: `npm run lint` correcto sin errores bloqueantes.
 - `git diff --check` correcto.
 
@@ -77,8 +82,9 @@ Advertencias conocidas:
 - El bundle frontend usa code splitting por ruta; el chunk común sigue siendo
   superior a 500 kB minificado y requiere revisar dependencias si el rendimiento
   móvil se convierte en prioridad.
-- La auditoría runtime mantiene 5 vulnerabilidades moderadas, sin críticas ni
-  altas; no ejecutar `npm audit fix --force` sin revisar compatibilidad.
+- La auditoría runtime del backend mantiene 10 vulnerabilidades moderadas, sin
+  críticas ni altas; la auditoría runtime frontend está limpia. No ejecutar
+  `npm audit fix --force` sin revisar compatibilidad.
 - Dependencias runtime actualizadas: `bcrypt` 6, `zod` 4, `uuid` 11 y
   `node-cron` 4.
 - La base SQLite de desarrollo se puede poblar con `npm run db:seed`; crea tres
@@ -98,7 +104,8 @@ Antes de cambiar código:
 1. Leer `README.md`, `HALLA_MASTER_PLAN.md` y este archivo.
 2. Ejecutar `git status --short`.
 3. Validar backend y frontend con los comandos descritos en los README.
-4. No reintroducir Zustand, MinIO, YAMLJS ni módulos `.mjs` históricos.
+4. No reintroducir Zustand, MinIO, YAMLJS ni módulos `.mjs` históricos; el
+   soporte de almacenamiento remoto implementado usa el SDK S3.
 5. No modificar contratos de negocio sin actualizar tipos, hooks, pruebas y
    documentación.
 

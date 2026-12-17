@@ -1,13 +1,15 @@
 import { useSearch } from '../api/hooks'
 import { ObjectCard } from '../components/ObjectCard'
 import { FeedFilters } from '../components/FeedFilters'
+import { MapView } from '../components/MapView'
 import { Link } from 'react-router-dom'
 import { useState } from 'react'
+import type { SearchParams } from '../types/api'
 
 export function SearchPage() {
   const [showMap, setShowMap] = useState(false)
-  const [query, setQuery] = useState('')
-  const { data, isLoading, isError, refetch, fetchNextPage, isFetchingNextPage } = useSearch({ q: query || undefined })
+  const [filters, setFilters] = useState<SearchParams>({})
+  const { data, isLoading, isError, refetch, fetchNextPage, isFetchingNextPage } = useSearch(filters)
 
   if (isLoading) {
     return (
@@ -38,7 +40,13 @@ export function SearchPage() {
   return (
     <div className="min-h-screen bg-background">
       <div className="sticky top-[4.5rem] z-30 border-y border-[#e5e9e3] bg-cream/95 backdrop-blur-sm">
-        <FeedFilters onMapToggle={setShowMap} showMap={showMap} onSearch={setQuery} />
+        <FeedFilters
+          onMapToggle={setShowMap}
+          showMap={showMap}
+          filters={filters}
+          onFiltersChange={setFilters}
+          onSearch={(query) => setFilters((current) => ({ ...current, q: query || undefined }))}
+        />
       </div>
 
       <div className="container py-8 sm:py-12">
@@ -48,7 +56,11 @@ export function SearchPage() {
           <p className="mt-2 text-text-secondary">Filtra por lugar, tipo o palabra y descubre oportunidades cerca de ti.</p>
         </div>
 
-        {objects.length === 0 ? (
+        {showMap ? (
+          <div className="h-[65vh] min-h-[24rem]">
+            <MapView objects={objects} />
+          </div>
+        ) : objects.length === 0 ? (
           <EmptyState />
         ) : (
           <>

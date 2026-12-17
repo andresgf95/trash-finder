@@ -34,7 +34,7 @@ function statusClass(status: SwapRecord['status']): string {
 
 export function SwapsPage() {
   const [selectedAction, setSelectedAction] = useState<number | null>(null)
-  const { data, isLoading, isError } = useMySwaps()
+  const { data, isLoading, isError, fetchNextPage, hasNextPage, isFetchingNextPage } = useMySwaps()
   const { data: metrics } = useSwapMetrics()
   const accept = useAcceptSwap()
   const reject = useRejectSwap()
@@ -64,7 +64,7 @@ export function SwapsPage() {
     return <div className="container py-8"><div className="card p-8 text-center"><p className="font-bold text-ink">No se pudieron cargar tus trueques.</p><Link to="/" className="btn-secondary mt-4 inline-flex">Volver al feed</Link></div></div>
   }
 
-  const swaps = data?.swaps ?? []
+  const swaps = data?.pages.flatMap(page => page.swaps) ?? []
   return (
     <section className="container max-w-4xl py-8">
       <div className="flex items-center justify-between gap-4">
@@ -184,6 +184,16 @@ export function SwapsPage() {
             </article>
           ))}
         </div>
+      )}
+      {hasNextPage && (
+        <button
+          type="button"
+          className="btn-secondary mt-6 w-full"
+          onClick={() => void fetchNextPage()}
+          disabled={isFetchingNextPage}
+        >
+          {isFetchingNextPage ? 'Cargando…' : 'Cargar más trueques'}
+        </button>
       )}
     </section>
   )

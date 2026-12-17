@@ -18,9 +18,16 @@ export interface BaseObjectAttributes {
   pickupAddress: string | null;
   pickupInstructions: string | null;
   companyId: number | null;
+  category: string | null;
+  expiryDate: Date | null;
   estimatedWeightKg: number | null;
   estimatedCo2eKg: number | null;
   impactCalculatedAt: Date | null;
+  transferredAt: Date | null;
+  moderationStatus: 'pending' | 'approved' | 'rejected';
+  moderatedByUserId: number | null;
+  moderatedAt: Date | null;
+  moderationReviewNote: string | null;
   createdAt?: Date;
   updatedAt?: Date;
   deletedAt?: Date | null;
@@ -74,9 +81,17 @@ interface ObjectCreationAttributes extends Optional<
   | 'updatedAt'
   | 'deletedAt'
   | 'availability'
+  | 'companyId'
+  | 'category'
+  | 'expiryDate'
   | 'estimatedWeightKg'
   | 'estimatedCo2eKg'
   | 'impactCalculatedAt'
+  | 'transferredAt'
+  | 'moderationStatus'
+  | 'moderatedByUserId'
+  | 'moderatedAt'
+  | 'moderationReviewNote'
   | 'type'
 > {}
 
@@ -98,6 +113,11 @@ export class ObjectModel
   declare estimatedWeightKg: number | null;
   declare estimatedCo2eKg: number | null;
   declare impactCalculatedAt: Date | null;
+  declare transferredAt: Date | null;
+  declare moderationStatus: 'pending' | 'approved' | 'rejected';
+  declare moderatedByUserId: number | null;
+  declare moderatedAt: Date | null;
+  declare moderationReviewNote: string | null;
   declare readonly createdAt: Date;
   declare readonly updatedAt: Date;
   declare readonly deletedAt: Date | null;
@@ -112,9 +132,9 @@ export class ObjectModel
 
   declare availableFrom: Date | null;
   declare availableUntil: Date | null;
-  declare offered: any;
-  declare wanted: any;
-  declare status: string | null;
+  declare offered: SwapItemAttributes | null;
+  declare wanted: SwapWantedAttributes | null;
+  declare status: SwapAttributes['status'] | null;
   declare category: string | null;
   declare expiryDate: Date | null;
 }
@@ -199,6 +219,18 @@ ObjectModel.init(
       onDelete: 'SET NULL',
       onUpdate: 'CASCADE',
     },
+    category: {
+      type: DataTypes.STRING(50),
+      allowNull: true,
+      validate: {
+        isIn: [['stock', 'furniture', 'materials', 'packaging', 'other']],
+      },
+    },
+    expiryDate: {
+      type: DataTypes.DATEONLY,
+      allowNull: true,
+      field: 'expiry_date',
+    },
     estimatedWeightKg: {
       type: DataTypes.DECIMAL(6, 2),
       allowNull: true,
@@ -213,6 +245,35 @@ ObjectModel.init(
       type: DataTypes.DATE,
       allowNull: true,
       field: 'impact_calculated_at',
+    },
+    transferredAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      field: 'transferred_at',
+    },
+    moderationStatus: {
+      type: DataTypes.ENUM('pending', 'approved', 'rejected'),
+      allowNull: false,
+      defaultValue: 'approved',
+      field: 'moderation_status',
+    },
+    moderatedByUserId: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+      field: 'moderated_by_user_id',
+      references: { model: 'users', key: 'id' },
+      onDelete: 'SET NULL',
+      onUpdate: 'CASCADE',
+    },
+    moderatedAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      field: 'moderated_at',
+    },
+    moderationReviewNote: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+      field: 'moderation_review_note',
     },
   },
   {
@@ -229,25 +290,26 @@ ObjectModel.init(
       { fields: ['type'] },
       { fields: ['type', 'created_at'] },
       { fields: ['company_id'] },
+      { fields: ['availability', 'transferred_at'] },
     ],
   }
 );
 
 // Type guards
-export function isStreetFind(obj: any): obj is StreetFindAttributes {
-  return obj.type === 'street_find';
+export function isStreetFind(obj: unknown): obj is StreetFindAttributes {
+  return typeof obj === 'object' && obj !== null && 'type' in obj && obj.type === 'street_find';
 }
 
-export function isGiveaway(obj: any): obj is GiveawayAttributes {
-  return obj.type === 'giveaway';
+export function isGiveaway(obj: unknown): obj is GiveawayAttributes {
+  return typeof obj === 'object' && obj !== null && 'type' in obj && obj.type === 'giveaway';
 }
 
-export function isSwap(obj: any): obj is SwapAttributes {
-  return obj.type === 'swap';
+export function isSwap(obj: unknown): obj is SwapAttributes {
+  return typeof obj === 'object' && obj !== null && 'type' in obj && obj.type === 'swap';
 }
 
-export function isBusinessExcess(obj: any): obj is BusinessExcessAttributes {
-  return obj.type === 'business_excess';
+export function isBusinessExcess(obj: unknown): obj is BusinessExcessAttributes {
+  return typeof obj === 'object' && obj !== null && 'type' in obj && obj.type === 'business_excess';
 }
 
 export { ObjectModel as Object };

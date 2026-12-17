@@ -6,6 +6,7 @@ import {
   companySlugSchema,
   createCompanySchema,
   updateCompanySchema,
+  verificationReviewSchema,
 } from '@validations/circular';
 import { companyController } from '@controllers/companyController';
 import { asyncHandler } from '@middlewares/errorHandler';
@@ -18,6 +19,19 @@ router.post(
   asyncHandler(companyController.create)
 );
 router.get('/me/dashboard', authMiddleware, asyncHandler(companyController.dashboard));
+router.get(
+  '/moderation/verifications',
+  authMiddleware,
+  roleMiddleware('moderator', 'admin'),
+  asyncHandler(companyController.moderationQueue)
+);
+router.post(
+  '/:id/verification-review',
+  authMiddleware,
+  roleMiddleware('moderator', 'admin'),
+  validate(verificationReviewSchema),
+  asyncHandler(companyController.reviewVerification)
+);
 router.post(
   '/:id/verify/request',
   authMiddleware,

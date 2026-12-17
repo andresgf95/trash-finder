@@ -17,6 +17,9 @@ export interface CompanyAttributes {
   verificationRequestedAt: Date | null;
   verifiedByUserId: number | null;
   verifiedAt: Date | null;
+  verificationReviewedByUserId: number | null;
+  verificationReviewedAt: Date | null;
+  verificationReviewNote: string | null;
   proPlan: boolean;
   proExpiresAt: Date | null;
   rscCertificates: RSCCertificate[] | null;
@@ -75,6 +78,9 @@ export class Company
   declare verificationRequestedAt: Date | null;
   declare verifiedByUserId: number | null;
   declare verifiedAt: Date | null;
+  declare verificationReviewedByUserId: number | null;
+  declare verificationReviewedAt: Date | null;
+  declare verificationReviewNote: string | null;
   declare proPlan: boolean;
   declare proExpiresAt: Date | null;
   declare rscCertificates: RSCCertificate[] | null;
@@ -158,6 +164,24 @@ Company.init(
       type: DataTypes.DATE,
       allowNull: true,
       field: 'verified_at',
+    },
+    verificationReviewedByUserId: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+      field: 'verification_reviewed_by_user_id',
+      references: { model: 'users', key: 'id' },
+      onDelete: 'SET NULL',
+      onUpdate: 'CASCADE',
+    },
+    verificationReviewedAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      field: 'verification_reviewed_at',
+    },
+    verificationReviewNote: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+      field: 'verification_review_note',
     },
     proPlan: {
       type: DataTypes.BOOLEAN,

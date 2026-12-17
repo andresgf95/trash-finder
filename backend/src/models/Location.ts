@@ -7,8 +7,8 @@ interface LocationAttributes {
   id: number;
   objectId: number;
   description: string;
-  latitude: number;
-  longitude: number;
+  latitude: number | null;
+  longitude: number | null;
   createdAt?: Date;
   updatedAt?: Date;
   deletedAt?: Date | null;
@@ -26,8 +26,8 @@ export class Location
   declare id: number;
   declare objectId: number;
   declare description: string;
-  declare latitude: number;
-  declare longitude: number;
+  declare latitude: number | null;
+  declare longitude: number | null;
   declare readonly createdAt: Date;
   declare readonly updatedAt: Date;
   declare readonly deletedAt: Date | null;
@@ -63,7 +63,7 @@ Location.init(
     },
     latitude: {
       type: DataTypes.DECIMAL(10, 8),
-      allowNull: false,
+      allowNull: true,
       validate: {
         min: -90,
         max: 90,
@@ -71,7 +71,7 @@ Location.init(
     },
     longitude: {
       type: DataTypes.DECIMAL(11, 8),
-      allowNull: false,
+      allowNull: true,
       validate: {
         min: -180,
         max: 180,

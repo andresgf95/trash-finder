@@ -111,7 +111,8 @@ describe('Objects Search API', () => {
     const obj4 = await Object.create({
       title: 'Lámpara vintage',
       description: 'Lámpara de pe anos 70',
-      userId: user2.id
+      userId: user2.id,
+      type: 'giveaway',
     });
     await Location.create({
       objectId: obj4.id,
@@ -143,6 +144,24 @@ describe('Objects Search API', () => {
       expect(response.body.data.objects[0].title).toBe('Mesa de madeira antiga');
     });
 
+    it('should filter by object type', async () => {
+      const response = await request(app)
+        .get('/api/v1/objects/search?type=giveaway')
+        .expect(200);
+
+      expect(response.body.data.objects).toHaveLength(1);
+      expect(response.body.data.objects[0].type).toBe('giveaway');
+    });
+
+    it('should expose only rounded coordinates', async () => {
+      const response = await request(app)
+        .get('/api/v1/objects/search?q=mesa')
+        .expect(200);
+
+      expect(response.body.data.objects[0].location.latitude).toBe(42.879);
+      expect(response.body.data.objects[0].location.longitude).toBe(-8.545);
+    });
+
     it('should filter by text query (description)', async () => {
       const response = await request(app)
         .get('/api/v1/objects/search?q=rodas')
@@ -166,6 +185,96 @@ describe('Objects Search API', () => {
       const titles = response.body.data.objects.map((o: any) => o.title);
       expect(titles).toContain('Mesa de madeira antiga');
       expect(titles).toContain('Cadeira de escritorio');
+    });
+
+    it('applies the exact radius before cursor pagination', async () => {
+      const outsideObject = await Object.create({
+        title: 'Obxecto fóra do radio',
+        description: 'Dentro da caixa xeográfica pero fóra do radio circular',
+        userId: user2.id,
+      });
+      await Location.create({
+        objectId: outsideObject.id,
+        description: 'Fóra do radio',
+        latitude: 42.9492,
+        longitude: -8.4748,
+      });
+
+      const firstPage = await request(app)
+        .get('/api/v1/objects/search?latitude=42.8792&longitude=-8.5448&radius=8000&limit=1')
+        .expect(200);
+      expect(firstPage.body.data.objects).toHaveLength(1);
+      expect(firstPage.body.data.hasMore).toBe(true);
+
+      const secondPage = await request(app)
+        .get(
+          `/api/v1/objects/search?latitude=42.8792&longitude=-8.5448&radius=8000&limit=1&cursor=${encodeURIComponent(firstPage.body.data.nextCursor)}`
+        )
+        .expect(200);
+      const titles = [
+        ...firstPage.body.data.objects,
+        ...secondPage.body.data.objects,
+      ].map((item: { title: string }) => item.title);
+
+      expect(titles).toHaveLength(2);
+      expect(titles).toContain('Mesa de madeira antiga');
+      expect(titles).toContain('Cadeira de escritorio');
+      expect(titles).not.toContain('Obxecto fóra do radio');
+      expect(secondPage.body.data.hasMore).toBe(false);
+    });
+
+    it('combines text filters with cursor pagination', async () => {
+      await Object.create({
+        title: 'Mesa de madeira pequena',
+        description: 'Outra mesa para restaurar',
+        userId: user2.id,
+      });
+
+      const firstPage = await request(app)
+        .get('/api/v1/objects/search?q=mesa&limit=1')
+        .expect(200);
+      expect(firstPage.body.data.objects).toHaveLength(1);
+      expect(firstPage.body.data.hasMore).toBe(true);
+
+      const secondPage = await request(app)
+        .get(`/api/v1/objects/search?q=mesa&limit=1&cursor=${encodeURIComponent(firstPage.body.data.nextCursor)}`)
+        .expect(200);
+      expect(secondPage.body.data.objects).toHaveLength(1);
+      expect(secondPage.body.data.objects[0].title).toContain('Mesa');
+      expect(secondPage.body.data.hasMore).toBe(false);
+    });
+
+    it('handles radius searches across the antimeridian', async () => {
+      const nearObject = await Object.create({
+        title: 'Cerca del antimeridiano',
+        description: 'Nunha localización ao outro lado do meridiano',
+        userId: user1.id,
+      });
+      await Location.create({
+        objectId: nearObject.id,
+        description: 'Pacífico',
+        latitude: 0,
+        longitude: -179.99,
+      });
+      const farObject = await Object.create({
+        title: 'Lonxe do antimeridiano',
+        description: 'Fóra do radio',
+        userId: user2.id,
+      });
+      await Location.create({
+        objectId: farObject.id,
+        description: 'Pacífico',
+        latitude: 0,
+        longitude: -179.9,
+      });
+
+      const response = await request(app)
+        .get('/api/v1/objects/search?latitude=0&longitude=179.99&radius=5000')
+        .expect(200);
+
+      expect(response.body.data.objects.map((item: { title: string }) => item.title)).toEqual([
+        'Cerca del antimeridiano',
+      ]);
     });
 
     it('should filter by geographic radius (100km from Santiago - should include A Coruña)', async () => {

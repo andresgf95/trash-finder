@@ -133,22 +133,20 @@ export function ObjectDetailPage() {
             </button>
           </div>
           <p className="mt-6 whitespace-pre-line leading-7 text-text-secondary">{object.description}</p>
+          {object.type === 'business_excess' && object.userId === user?.id && object.moderationStatus && object.moderationStatus !== 'approved' && (
+            <div className={`mt-5 rounded-2xl p-4 text-sm ${object.moderationStatus === 'rejected' ? 'bg-red-50 text-error-600' : 'bg-cream text-text-secondary'}`}>
+              <strong className="block text-ink">
+                {object.moderationStatus === 'rejected' ? 'Anuncio rechazado' : 'Anuncio pendiente de revisión'}
+              </strong>
+              {object.moderationReviewNote && <span className="mt-1 block">Motivo: {object.moderationReviewNote}</span>}
+            </div>
+          )}
 
           <div className="my-7 grid gap-3 border-y border-[#e5e9e3] py-5 text-sm text-text-secondary">
             {object.location && <p className="flex items-start gap-3"><FiMapPin className="mt-0.5 shrink-0 text-primary-700" /><span><strong className="block text-ink">Ubicación aproximada</strong>{object.location.description}</span></p>}
             <p className="flex items-start gap-3"><FiUser className="mt-0.5 shrink-0 text-primary-700" /><span><strong className="block text-ink">Publicado por</strong>{object.author?.userName || 'Usuario de HALLA'}</span></p>
-            {object.type === 'business_excess' && object.company && <p className="flex items-start gap-3"><FiBriefcase className="mt-0.5 shrink-0 text-primary-700" /><span><strong className="block text-ink">{object.company.name}</strong>{object.company.verified ? 'Empresa verificada' : 'Empresa en HALLA'}</span></p>}
+            {object.type === 'business_excess' && object.company && <p className="flex items-start gap-3"><FiBriefcase className="mt-0.5 shrink-0 text-primary-700" /><span><strong className="block text-ink">{object.company.name}</strong>{object.company.verified ? 'Empresa verificada' : 'Empresa en HALLA'}{object.category && <span className="block">Categoría: {object.category}</span>}{object.expiryDate && <span className="block">Disponible hasta: {new Date(object.expiryDate).toLocaleDateString()}</span>}</span></p>}
           </div>
-
-          {object.impact && (
-            <div className="rounded-2xl bg-primary-50 p-4">
-              <p className="text-sm font-bold text-primary-700">✦ Impacto de esta segunda vida</p>
-              <div className="mt-3 grid grid-cols-2 gap-3 text-sm text-text-secondary">
-                <span><strong className="block text-lg text-ink">{object.impact.co2eKg.toFixed(1)} kg</strong>CO₂e evitados</span>
-                <span><strong className="block text-lg text-ink">{object.impact.livesExtendedYears.toFixed(1)}</strong>años de vida útil</span>
-              </div>
-            </div>
-          )}
 
           <div className="mt-7 flex flex-col gap-3">
             {object.type === 'swap' ? (

@@ -1,14 +1,16 @@
-import { useFeed } from '../api/hooks'
+import { useSearch } from '../api/hooks'
 import { ObjectCard } from '../components/ObjectCard'
 import { FeedFilters } from '../components/FeedFilters'
+import { MapView } from '../components/MapView'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import type { ObjectFeedItem } from '../types/api'
+import type { SearchParams } from '../types/api'
 import { FiMapPin, FiPlus, FiStar } from 'react-icons/fi'
 
 export function FeedPage() {
-  const { data, isLoading, isError, refetch, fetchNextPage, isFetchingNextPage } = useFeed()
   const [showMap, setShowMap] = useState(false)
+  const [filters, setFilters] = useState<SearchParams>({})
+  const { data, isLoading, isError, refetch, fetchNextPage, isFetchingNextPage } = useSearch(filters)
 
   if (isLoading) {
     return (
@@ -68,7 +70,13 @@ export function FeedPage() {
       </section>
 
       <div className="sticky top-[4.5rem] z-30 mt-8 border-y border-[#e5e9e3] bg-cream/95 backdrop-blur-sm">
-        <FeedFilters onMapToggle={setShowMap} showMap={showMap} />
+        <FeedFilters
+          onMapToggle={setShowMap}
+          showMap={showMap}
+          filters={filters}
+          onFiltersChange={setFilters}
+          onSearch={(query) => setFilters((current) => ({ ...current, q: query || undefined }))}
+        />
       </div>
 
       {/* Feed o Mapa */}
@@ -130,19 +138,6 @@ function EmptyState() {
       <Link to="/create" className="btn-primary inline-flex">
         Publicar primer objeto
       </Link>
-    </div>
-  )
-}
-
-function MapView({ objects: _objects, onList }: { objects: ObjectFeedItem[]; onList: () => void }) {
-  return (
-    <div className="h-full relative">
-      <div id="map" className="h-full w-full" />
-      <div className="absolute top-4 right-4 z-10">
-        <button className="btn-primary px-4 py-2" onClick={onList}>
-          Lista
-        </button>
-      </div>
     </div>
   )
 }

@@ -129,6 +129,16 @@ describe('Files API', () => {
       expect(response.body.success).toBe(false);
       expect(response.body.error.code).toBe('NOT_FOUND');
     });
+
+    it('should return 404 when the storage object is missing', async () => {
+      await file.update({ path: '/uploads/missing.jpg' });
+
+      const response = await request(app)
+        .get(`/api/v1/files/${file.id}`)
+        .expect(404);
+
+      expect(response.body.error.code).toBe('NOT_FOUND');
+    });
   });
 
   describe('DELETE /api/v1/files/:id', () => {

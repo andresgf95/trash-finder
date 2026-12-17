@@ -303,6 +303,33 @@ describe('Objects API', () => {
       expect(feedObject.isSaved).toBe(true);
     });
 
+    it('should only mark objects saved in the authenticated user list', async () => {
+      const savedObject = await Object.create({
+        title: 'Saved for user 2',
+        description: 'Desc',
+        userId: user1.id,
+      });
+      const unsavedObject = await Object.create({
+        title: 'Not saved for user 2',
+        description: 'Desc',
+        userId: user1.id,
+      });
+      const savedList = await SavedList.findOne({ where: { userId: user2.id } });
+      await SavedListObject.create({
+        savedListId: savedList!.id,
+        objectId: savedObject.id,
+      });
+
+      const response = await request(app)
+        .get('/api/v1/objects')
+        .set('Authorization', 'Bearer ' + accessToken2)
+        .expect(200);
+
+      const feedObjects = response.body.data.objects;
+      expect(feedObjects.find((item: any) => item.id === savedObject.id).isSaved).toBe(true);
+      expect(feedObjects.find((item: any) => item.id === unsavedObject.id).isSaved).toBe(false);
+    });
+
     it('should work without authentication (optional auth)', async () => {
       const response = await request(app)
         .get('/api/v1/objects')

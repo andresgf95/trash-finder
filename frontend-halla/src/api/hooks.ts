@@ -26,15 +26,14 @@ import type {
   UpdateObjectData,
   User,
   UploadedFile,
-  SwapListResponse,
   SwapResponse,
   Company,
+  CompanyData,
   CompanyDashboard,
   ImpactMetrics,
-  LeaderboardEntry,
   SwapMetrics,
-  NotificationListResponse,
   NotificationPreferences,
+  ModerationDecision,
 } from '../types/api'
 
 // Auth hooks
@@ -201,6 +200,7 @@ export function useAddToSaved(options?: UseMutationOptions<ObjectFeedItem, Error
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['saved', 'list'] })
       queryClient.invalidateQueries({ queryKey: ['feed'] })
+      queryClient.invalidateQueries({ queryKey: ['search'] })
     },
     ...options,
   })
@@ -213,6 +213,7 @@ export function useRemoveFromSaved(options?: UseMutationOptions<void, Error, num
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['saved', 'list'] })
       queryClient.invalidateQueries({ queryKey: ['feed'] })
+      queryClient.invalidateQueries({ queryKey: ['search'] })
     },
     ...options,
   })
@@ -240,12 +241,13 @@ export function useCreateSwap(options?: UseMutationOptions<{ swap: SwapRecord },
   })
 }
 
-export function useMySwaps(params: { cursor?: string; limit?: number } = { limit: 20 }, options?: UseQueryOptions<SwapListResponse, Error>) {
-  return useQuery({
+export function useMySwaps(params: { limit?: number } = { limit: 20 }) {
+  return useInfiniteQuery({
     queryKey: ['swaps', 'my', params],
-    queryFn: () => api.swaps.getMySwaps(params.cursor, params.limit),
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) => api.swaps.getMySwaps(pageParam, params.limit),
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     staleTime: 30 * 1000,
-    ...options,
   })
 }
 
@@ -258,12 +260,13 @@ export function useSwapMetrics(options?: UseQueryOptions<SwapMetrics, Error>) {
   })
 }
 
-export function useNotifications(options?: UseQueryOptions<NotificationListResponse, Error>) {
-  return useQuery({
+export function useNotifications() {
+  return useInfiniteQuery({
     queryKey: ['notifications'],
-    queryFn: () => api.notifications.list(),
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) => api.notifications.list(pageParam),
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     staleTime: 30 * 1000,
-    ...options,
   })
 }
 
@@ -341,7 +344,9 @@ export function useCompany(slug: string, options?: UseQueryOptions<{ company: Co
   })
 }
 
-export function useCompanyDashboard(options?: UseQueryOptions<{ company: CompanyDashboard }, Error>) {
+export function useCompanyDashboard(
+  options?: Omit<UseQueryOptions<{ company: CompanyDashboard }, Error>, 'queryKey' | 'queryFn'>
+) {
   return useQuery({
     queryKey: ['companies', 'dashboard'],
     queryFn: () => api.companies.getDashboard(),
@@ -363,11 +368,67 @@ export function useRequestCompanyVerification(
   })
 }
 
+export function useCompanyVerificationQueue() {
+  return useInfiniteQuery({
+    queryKey: ['moderation', 'company-verifications'],
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) => api.companies.getVerificationQueue(pageParam),
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+    staleTime: 30 * 1000,
+  })
+}
+
+export function useBusinessExcessModerationQueue() {
+  return useInfiniteQuery({
+    queryKey: ['moderation', 'business-excess'],
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) => api.moderation.getBusinessExcessQueue(pageParam),
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+    staleTime: 30 * 1000,
+  })
+}
+
+export function useReviewCompanyVerification() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, decision }: { id: number; decision: ModerationDecision }) =>
+      api.companies.reviewVerification(id, decision),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['moderation', 'company-verifications'] }),
+  })
+}
+
+export function useReviewBusinessExcess() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, decision }: { id: number; decision: ModerationDecision }) =>
+      api.moderation.reviewBusinessExcess(id, decision),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['moderation', 'business-excess'] })
+      queryClient.invalidateQueries({ queryKey: ['feed'] })
+      queryClient.invalidateQueries({ queryKey: ['search'] })
+    },
+  })
+}
+
+export function useCreateCompany(
+  options?: UseMutationOptions<{ company: Company }, Error, CompanyData>
+) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (data) => api.companies.create(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['companies'] })
+    },
+    ...options,
+  })
+}
+
 // Impact hooks
-export function useUserImpact(options?: UseQueryOptions<ImpactMetrics, Error>) {
+export function useUserImpact(enabled = true, options?: UseQueryOptions<ImpactMetrics, Error>) {
   return useQuery({
     queryKey: ['impact', 'user'],
     queryFn: () => api.impact.getUserImpact(),
+    enabled,
     staleTime: 5 * 60 * 1000,
     ...options,
   })
@@ -387,15 +448,6 @@ export function useGlobalImpact(options?: UseQueryOptions<ImpactMetrics, Error>)
   return useQuery({
     queryKey: ['impact', 'global'],
     queryFn: () => api.impact.getGlobalImpact(),
-    staleTime: 5 * 60 * 1000,
-    ...options,
-  })
-}
-
-export function useLeaderboard(type: 'users' | 'companies', period: 'week' | 'month' | 'year', limit = 10, options?: UseQueryOptions<LeaderboardEntry[], Error>) {
-  return useQuery({
-    queryKey: ['impact', 'leaderboard', type, period, limit],
-    queryFn: () => api.impact.getLeaderboard(type, period, limit),
     staleTime: 5 * 60 * 1000,
     ...options,
   })

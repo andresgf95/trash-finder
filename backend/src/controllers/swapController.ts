@@ -3,6 +3,7 @@ import type { AuthenticatedRequest } from '@middlewares/auth';
 import { asyncHandler } from '@middlewares/errorHandler';
 import { successResponse } from '@utils/apiResponse';
 import { swapService } from '@services/swapService';
+import { paginationQueryParamsSchema } from '@validations/pagination';
 
 export const swapController = {
   create: asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
@@ -10,8 +11,14 @@ export const swapController = {
     successResponse.created(res, { swap });
   }),
   mine: asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
-    const swaps = await swapService.listMine(req.user!.userId);
-    successResponse.ok(res, { swaps });
+    const { cursor, limit } = paginationQueryParamsSchema.parse(req.query);
+    const result = await swapService.listMine(req.user!.userId, cursor, limit);
+    successResponse.ok(
+      res,
+      { swaps: result.data, nextCursor: result.nextCursor, hasMore: result.hasMore },
+      undefined,
+      { pagination: { nextCursor: result.nextCursor ?? undefined, hasMore: result.hasMore } }
+    );
   }),
   metrics: asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
     successResponse.ok(res, await swapService.metrics());

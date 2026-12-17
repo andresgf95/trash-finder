@@ -25,11 +25,54 @@ jobs:
           cache: npm
           cache-dependency-path: backend/package-lock.json
       - run: npm ci
+      - run: npm audit --omit=dev --audit-level=high
       - run: npm run lint
       - run: npm run build
       - run: npm test -- --runInBand
       - run: npm run test:coverage -- --runInBand
       - run: npm run db:migrate
+
+  postgres-migrations:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: halla
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d halla"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      NODE_ENV: test
+      JWT_ACCESS_SECRET: ci-access-secret-123456789012345678901234
+      JWT_REFRESH_SECRET: ci-refresh-secret-123456789012345678901234
+      DB_DIALECT: postgres
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_NAME: halla
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npm run db:migrate:prod
+      - run: npm run db:migrate:status
+      - run: npm run db:migrate:status:prod
 
   frontend:
     runs-on: ubuntu-latest
@@ -44,6 +87,7 @@ jobs:
           cache: npm
           cache-dependency-path: frontend-halla/package-lock.json
       - run: npm ci
+      - run: npm audit --omit=dev --audit-level=high
       - run: npm run lint
       - run: npx tsc -b --pretty false
       - run: npm run build

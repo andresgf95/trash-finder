@@ -14,12 +14,4 @@ export const impactController = {
   global: asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
     successResponse.ok(res, await impactService.global());
   }),
-  leaderboard: asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
-    const { type, period, limit } = req.query as unknown as {
-      type: 'users' | 'companies';
-      period: 'week' | 'month' | 'year';
-      limit: number;
-    };
-    successResponse.ok(res, await impactService.leaderboard(type, period, Number(limit)));
-  }),
 };

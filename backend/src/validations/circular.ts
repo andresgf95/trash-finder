@@ -41,12 +41,12 @@ export const companySlugSchema = z.object({
 
 export const companyIdSchema = idParam;
 
-export const impactCompanySchema = idParam;
-
-export const impactLeaderboardSchema = z.object({
-  query: z.object({
-    type: z.enum(['users', 'companies']).default('users'),
-    period: z.enum(['week', 'month', 'year']).default('month'),
-    limit: z.string().regex(/^\d+$/).transform(Number).pipe(z.number().min(1).max(100)).default(10),
-  }),
+export const verificationReviewSchema = z.object({
+  body: z.discriminatedUnion('decision', [
+    z.object({ decision: z.literal('approved') }),
+    z.object({ decision: z.literal('rejected'), reason: z.string().trim().min(1).max(1000) }),
+  ]),
+  ...idParam.shape,
 });
+
+export const impactCompanySchema = idParam;

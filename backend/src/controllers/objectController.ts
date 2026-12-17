@@ -3,6 +3,7 @@ import type { AuthenticatedRequest } from '@middlewares/auth';
 import { asyncHandler } from '@middlewares/errorHandler';
 import { objectService } from '@services/objectService';
 import { successResponse, errorResponse } from '@utils/apiResponse';
+import { paginationQueryParamsSchema } from '@validations/pagination';
 
 export const objectController = {
   getFeed: asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
@@ -29,14 +30,15 @@ export const objectController = {
   }),
 
   searchFeed: asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
-    const { cursor, limit, q, latitude, longitude, radius, tags } = req.query as {
+    const { cursor, limit, q, latitude, longitude, radius, tags, type } = req.query as {
       cursor?: string;
       limit?: string;
       q?: string;
-      latitude?: string;
-      longitude?: string;
-      radius?: string;
+      latitude?: number | string;
+      longitude?: number | string;
+      radius?: number | string;
       tags?: string;
+      type?: 'street_find' | 'giveaway' | 'swap' | 'business_excess';
     };
     const userId = req.user?.userId;
 
@@ -52,10 +54,11 @@ export const objectController = {
       limit: Number(limit) || 20,
       userId,
       query: q,
-      latitude: latitude ? Number(latitude) : undefined,
-      longitude: longitude ? Number(longitude) : undefined,
-      radius: radius ? Number(radius) : undefined,
+      latitude: latitude === undefined ? undefined : Number(latitude),
+      longitude: longitude === undefined ? undefined : Number(longitude),
+      radius: radius === undefined ? undefined : Number(radius),
       tags: tagArray,
+      type,
     });
 
     successResponse.ok(
@@ -74,6 +77,30 @@ export const objectController = {
       }
     );
   }),
+  moderationQueue: asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const { cursor, limit } = paginationQueryParamsSchema.parse(req.query);
+    const result = await objectService.listBusinessExcessModerationQueue(cursor, limit);
+    successResponse.ok(
+      res,
+      {
+        objects: result.data,
+        nextCursor: result.nextCursor,
+        hasMore: result.hasMore,
+      },
+      undefined,
+      { pagination: { nextCursor: result.nextCursor ?? undefined, hasMore: result.hasMore } }
+    );
+  }),
+  reviewBusinessExcess: asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const { decision, reason } = req.body as { decision: 'approved' | 'rejected'; reason?: string };
+    const object = await objectService.reviewBusinessExcess(
+      req.user!.userId,
+      Number(req.params.id),
+      decision,
+      reason
+    );
+    successResponse.ok(res, { object });
+  }),
 
   getById: asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const { id } = req.params as { id: string };
@@ -85,7 +112,7 @@ export const objectController = {
   }),
 
   create: asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
-    const { type, title, description, location } = req.body;
+    const { type, title, description, location, companyId, category, expiryDate } = req.body;
     const files = req.files as Express.Multer.File[];
     const userId = req.user!.userId;
 
@@ -99,6 +126,9 @@ export const objectController = {
       title,
       description,
       userId,
+      companyId,
+      category,
+      expiryDate,
       location: typeof location === 'string' ? JSON.parse(location) : location,
       files,
     });

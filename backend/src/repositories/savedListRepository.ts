@@ -1,4 +1,5 @@
 import type { IncludeOptions } from 'sequelize';
+import { Op } from 'sequelize';
 import { SavedList, SavedListObject } from '@models';
 import type { Object as ObjectModel } from '@models';
 import { BaseRepositoryImpl } from './baseRepository';
@@ -118,6 +119,9 @@ export class SavedListRepository extends BaseRepositoryImpl<SavedList> {
       include: [
         {
           association: 'object',
+          where: {
+            [Op.or]: [{ type: { [Op.ne]: 'business_excess' } }, { moderationStatus: 'approved' }],
+          },
           include: objectInclude,
           required: true,
         },

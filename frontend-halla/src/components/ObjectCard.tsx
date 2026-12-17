@@ -5,24 +5,25 @@ import { es } from 'date-fns/locale'
 import { toast } from 'sonner'
 import { useAddToSaved, useRemoveFromSaved } from '../api/hooks'
 import type { ObjectFeedItem } from '../types/api'
+import { objectTypePresentation } from '../utils/objectPresentation'
 
 interface ObjectCardProps {
   object: ObjectFeedItem
 }
 
 const typeConfig = {
-  street_find: { icon: FiMapPin, color: 'bg-primary-100 text-primary-700', label: 'Hallazgo' },
-  giveaway: { icon: FiGift, color: 'bg-blue-100 text-blue-700', label: 'Donación' },
-  swap: { icon: FiRotateCcw, color: 'bg-secondary-100 text-secondary-700', label: 'Trueque' },
-  business_excess: { icon: FiBriefcase, color: 'bg-purple-100 text-purple-700', label: 'Empresa' },
+  street_find: { icon: FiMapPin },
+  giveaway: { icon: FiGift },
+  swap: { icon: FiRotateCcw },
+  business_excess: { icon: FiBriefcase },
 }
 
 export function ObjectCard({ object }: ObjectCardProps) {
   const addToSaved = useAddToSaved()
   const removeFromSaved = useRemoveFromSaved()
-  const config = typeConfig[object.type as keyof typeof typeConfig] || typeConfig.street_find
+  const config = typeConfig[object.type]
+  const presentation = objectTypePresentation[object.type]
   const timeAgo = formatDistanceToNow(new Date(object.createdAt), { addSuffix: true, locale: es })
-  const impactText = getImpactText(object)
   const image = object.images?.[0] || object.files?.[0]?.path
   const isSaved = object.isSaved
 
@@ -62,9 +63,9 @@ export function ObjectCard({ object }: ObjectCardProps) {
         )}
 
         <div className="absolute left-3 top-3 z-10">
-          <span className={`badge ${config.color} shadow-sm`}>
+          <span className={`badge ${presentation.badgeClass} shadow-sm`}>
             <config.icon className="h-3.5 w-3.5" />
-            {config.label}
+            {presentation.label}
           </span>
         </div>
 
@@ -76,13 +77,6 @@ export function ObjectCard({ object }: ObjectCardProps) {
         >
           <FiHeart className={`h-4 w-4 ${isSaved ? 'fill-current text-primary-700' : ''}`} />
         </button>
-
-        {impactText && (
-          <div className="absolute bottom-3 left-3 right-3 z-10 rounded-xl bg-white/90 px-3 py-2 text-xs font-semibold text-text-secondary shadow-sm backdrop-blur-sm">
-            <span className="mr-1">✦</span>
-            {impactText}
-          </div>
-        )}
 
         {object.company && (
           <div className="absolute bottom-3 left-3 z-10">
@@ -128,25 +122,9 @@ export function ObjectCard({ object }: ObjectCardProps) {
           </div>
         )}
 
-        {impactText && (
-          <div className="mt-4 border-t border-[#e5e9e3] pt-4">
-            <div className="inline-flex items-center gap-1 rounded-full bg-primary-50 px-2.5 py-1.5 text-xs font-bold text-primary-700">
-              <span>Segunda vida</span>
-              <span aria-hidden="true">→</span>
-            </div>
-          </div>
-        )}
       </div>
     </NavLink>
   )
-}
-
-function getImpactText(object: ObjectFeedItem) {
-  if (!object.impact) return null
-  const parts: string[] = []
-  if (object.impact.co2eKg) parts.push(`${object.impact.co2eKg.toFixed(1)}kg CO₂e`)
-  if (object.impact.weightKg) parts.push(`${object.impact.weightKg.toFixed(1)}kg`)
-  return parts.join(' • ')
 }
 
 export default ObjectCard

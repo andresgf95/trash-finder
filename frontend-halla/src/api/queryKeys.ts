@@ -36,7 +36,6 @@ export const queryKeys = {
     user: () => ['impact', 'user'] as const,
     company: (id: number) => ['impact', 'company', id] as const,
     global: () => ['impact', 'global'] as const,
-    leaderboard: (type: 'users' | 'companies', period: 'week' | 'month' | 'year', limit: number) => ['impact', 'leaderboard', type, period, limit] as const,
   },
   reports: {
     all: ['reports'] as const,

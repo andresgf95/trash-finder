@@ -3,8 +3,8 @@
 API HTTP de HALLA, construida con Node.js, Express, TypeScript, Sequelize y
 JWT. El backend se ejecuta como un proceso independiente del frontend.
 
-**Estado actual:** backend B2C circular estabilizado y validado. La suite
-actual contiene 203 pruebas correctas; la preparación operativa de staging se
+**Estado actual:** backend B2C circular en validación. La suite
+actual contiene 242 pruebas correctas; la preparación operativa de staging se
 documenta en [`STAGING_RUNBOOK.md`](./STAGING_RUNBOOK.md).
 
 ## Requisitos
@@ -33,6 +33,7 @@ DB_STORAGE=./DataBase.sqlite
 JWT_ACCESS_SECRET=una-clave-local-de-al-menos-32-caracteres
 JWT_REFRESH_SECRET=otra-clave-local-de-al-menos-32-caracteres
 FRONTEND_URL=http://localhost:5173
+FILE_STORAGE_DRIVER=local
 ```
 
 `src/config/env.ts` carga automáticamente este archivo antes de validar las
@@ -87,13 +88,28 @@ DB_SSL_CA=/ruta/a/provider-ca.pem
 JWT_ACCESS_SECRET=<secreto-aleatorio-de-32-caracteres-o-mas>
 JWT_REFRESH_SECRET=<secreto-aleatorio-de-32-caracteres-o-mas>
 FRONTEND_URL=https://app.example.com
-UPLOAD_DIR=/var/lib/halla/uploads
+FILE_STORAGE_DRIVER=s3
+S3_ENDPOINT=https://<endpoint-del-proveedor>
+S3_REGION=auto
+S3_BUCKET=halla-uploads
+S3_ACCESS_KEY_ID=<credencial-del-bucket>
+S3_SECRET_ACCESS_KEY=<secreto-del-bucket>
 LOG_LEVEL=info
 ```
 
+`FILE_STORAGE_DRIVER=local` es el valor predeterminado para desarrollo. En
+producción se exige `FILE_STORAGE_DRIVER=s3` con un bucket privado compatible
+con la API S3 y persistente; configura bucket, región y, si no hay workload
+identity, credenciales como secretos del entorno. `S3_ENDPOINT` es opcional
+para AWS S3 y necesario para muchos proveedores compatibles. Los archivos se
+sirven a través de la API; no se requiere hacer público el bucket.
+
 También se puede configurar PostgreSQL mediante `DB_HOST`, `DB_PORT`, `DB_NAME`,
 `DB_USER` y `DB_PASSWORD` en lugar de `DB_URL`. En producción Sequelize exige
-TLS validado; usa `DB_SSL_CA` cuando el proveedor entregue una CA propia.
+TLS validado; `DB_SSL_CA`, cuando se configura, debe señalar a un archivo PEM
+que el backend leerá como CA del proveedor. `CORS_ALLOWED_ORIGINS` debe incluir
+orígenes HTTPS exactos separados por comas, sin rutas ni barras finales;
+`FRONTEND_URL` debe ser también un origen HTTPS exacto.
 
 La auditoría runtime actual detecta dependencias transitivas y directas
 moderadas que requieren cambios mayores para corregirse completamente
@@ -129,7 +145,8 @@ las tareas activas sin una estrategia de coordinación.
 ## Salud y documentación
 
 - `GET /api/v1/health`: liveness y uptime del proceso.
-- `GET /api/v1/ready`: conexión disponible con la base de datos.
+- `GET /api/v1/ready`: comprueba base de datos y almacenamiento configurado;
+  responde 503 si alguno falla y no expone detalles internos.
 - `/api/v1/docs`: Swagger en development/test.
 - `/api/v1/docs.json`: especificación OpenAPI en development/test.
 

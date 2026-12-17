@@ -1,8 +1,13 @@
 import type { ObjectType } from '@models';
-import { File } from '@models';
+import { Company, File, Object, User } from '@models';
 import { objectRepository } from '@repositories/objectRepository';
 import { fileService } from '@services/fileService';
-import { NotFoundError, AuthorizationError, ValidationError } from '@middlewares/errorHandler';
+import {
+  NotFoundError,
+  AuthorizationError,
+  ValidationError,
+  ConflictError,
+} from '@middlewares/errorHandler';
 import { KARMA_RULES, FILE_CONSTRAINTS } from '@utils/constants';
 import { detectImageMimeType, extensionForMimeType } from '@utils/fileValidation';
 import { v4 as uuidv4 } from 'uuid';
@@ -12,10 +17,13 @@ export interface CreateObjectData {
   title: string;
   description: string;
   userId: number;
+  companyId?: number;
+  category?: 'stock' | 'furniture' | 'materials' | 'packaging' | 'other';
+  expiryDate?: Date | null;
   location: {
     description: string;
-    latitude: number;
-    longitude: number;
+    latitude?: number | null;
+    longitude?: number | null;
   };
   files: Express.Multer.File[];
 }
@@ -25,8 +33,8 @@ export interface UpdateObjectData {
   description?: string;
   location?: {
     description: string;
-    latitude: number;
-    longitude: number;
+    latitude?: number | null;
+    longitude?: number | null;
   };
 }
 
@@ -39,6 +47,7 @@ export interface SearchFeedOptions {
   longitude?: number;
   radius?: number;
   tags?: string[];
+  type?: ObjectType;
 }
 
 export interface ObjectFeedItem {
@@ -61,8 +70,8 @@ export interface ObjectFeedItem {
   location: {
     id: number;
     description: string;
-    latitude: number;
-    longitude: number;
+    latitude: number | null;
+    longitude: number | null;
   } | null;
   files: Array<{
     id: number;
@@ -72,6 +81,18 @@ export interface ObjectFeedItem {
     originalName: string;
   }>;
   isSaved?: boolean;
+  company?: {
+    id: number;
+    name: string;
+    slug: string;
+    verified: boolean;
+    logoUrl: string | null;
+  } | null;
+  companyId?: number | null;
+  category?: string | null;
+  expiryDate?: Date | null;
+  moderationStatus: 'pending' | 'approved' | 'rejected';
+  moderationReviewNote: string | null;
 }
 
 export class ObjectService {
@@ -119,11 +140,63 @@ export class ObjectService {
     if (!object) {
       throw new NotFoundError('Obxeto non atopado');
     }
-
     return this.mapToFeedItem(object, userId);
   }
 
+  async listBusinessExcessModerationQueue(cursor?: string, limit = 20) {
+    const result = await objectRepository.listBusinessExcessQueue(cursor, limit);
+    return {
+      ...result,
+      data: result.data.map(object => this.mapToFeedItem(object)),
+    };
+  }
+
+  async reviewBusinessExcess(
+    reviewerId: number,
+    objectId: number,
+    decision: 'approved' | 'rejected',
+    reason?: string
+  ) {
+    const reviewer = await User.findByPk(reviewerId, { attributes: ['role'] });
+    if (!reviewer || !['moderator', 'admin'].includes(reviewer.role)) {
+      throw new AuthorizationError('Só un moderador pode revisar excedentes');
+    }
+    const object = await Object.findByPk(objectId);
+    if (!object || object.type !== 'business_excess') {
+      throw new NotFoundError('Excedente non atopado');
+    }
+    if (object.moderationStatus !== 'pending') {
+      throw new ConflictError('Só se poden revisar excedentes pendentes');
+    }
+    if (decision === 'rejected' && !reason?.trim()) {
+      throw new ValidationError('O rexeitamento require un motivo');
+    }
+    object.moderationStatus = decision;
+    object.moderatedByUserId = reviewerId;
+    object.moderatedAt = new Date();
+    object.moderationReviewNote = decision === 'rejected' ? reason!.trim() : null;
+    await object.save();
+    return object;
+  }
+
   async create(data: CreateObjectData): Promise<ObjectFeedItem> {
+    if (data.type === 'business_excess') {
+      if (!data.companyId || !data.category) {
+        throw new ValidationError('Os excedentes empresariais requiren empresa e categoría');
+      }
+      const company = await Company.findOne({
+        where: { id: data.companyId, userId: data.userId },
+      });
+      if (!company) {
+        throw new AuthorizationError('Só podes publicar excedentes dunha empresa que xestionas');
+      }
+      if (company.verificationStatus !== 'approved') {
+        throw new ConflictError('A empresa debe estar verificada antes de publicar excedentes');
+      }
+    } else if (data.companyId || data.category || data.expiryDate) {
+      throw new ValidationError('Os datos da empresa só se permiten en excedentes empresariais');
+    }
+
     if (data.files.length > FILE_CONSTRAINTS.MAX_FILES_PER_OBJECT) {
       throw new ValidationError(
         `Máximo ${FILE_CONSTRAINTS.MAX_FILES_PER_OBJECT} ficheiros permitidos por obxeto`
@@ -147,32 +220,59 @@ export class ObjectService {
       }
     }
 
-    const savedFiles = await Promise.all(
-      data.files.map(async file => {
+    const savedFiles: Array<{
+      filename: string;
+      originalName: string;
+      mimeType: string;
+      size: number;
+      path: string;
+    }> = [];
+    try {
+      for (const file of data.files) {
         const mimeType = detectImageMimeType(file.buffer);
         if (!mimeType) {
           throw new ValidationError('Contido de imaxe non válido');
         }
         const filename = `${uuidv4()}${extensionForMimeType(mimeType)}`;
-        const relativePath = await fileService.saveFile(file.buffer, filename, mimeType);
-        return {
+        const relativePath = `/uploads/${filename}`;
+        savedFiles.push({
           filename,
           originalName: file.originalname,
           mimeType,
           size: file.size,
           path: relativePath,
-        };
-      })
-    );
+        });
+        await fileService.saveFile(file.buffer, filename, mimeType);
+      }
+    } catch (error) {
+      await this.cleanupFiles(
+        savedFiles.map(file => file.path),
+        error
+      );
+      throw error;
+    }
 
-    const object = await objectRepository.create({
-      type: data.type,
-      title: data.title,
-      description: data.description,
-      userId: data.userId,
-      location: data.location,
-      files: savedFiles,
-    });
+    let object: Awaited<ReturnType<typeof objectRepository.create>>;
+    try {
+      object = await objectRepository.create({
+        type: data.type,
+        moderationStatus: data.type === 'business_excess' ? 'pending' : 'approved',
+        title: data.title,
+        description: data.description,
+        userId: data.userId,
+        companyId: data.companyId ?? null,
+        category: data.category ?? null,
+        expiryDate: data.expiryDate ?? null,
+        location: this.normalizeLocation(data.location),
+        files: savedFiles,
+      });
+    } catch (error) {
+      await this.cleanupFiles(
+        savedFiles.map(file => file.path),
+        error
+      );
+      throw error;
+    }
 
     await objectRepository.incrementKarma(data.userId, KARMA_RULES.OBJECT_CREATED);
 
@@ -190,7 +290,10 @@ export class ObjectService {
       throw new AuthorizationError('Non podes modificar un obxeto que non teu');
     }
 
-    const updatedObject = await objectRepository.update(id, userId, data);
+    const updatedObject = await objectRepository.update(id, userId, {
+      ...data,
+      location: data.location ? this.normalizeLocation(data.location) : undefined,
+    });
 
     if (!updatedObject) {
       throw new NotFoundError('Obxeto non atopado');
@@ -222,6 +325,34 @@ export class ObjectService {
     }
   }
 
+  private async cleanupFiles(paths: string[], cause: unknown): Promise<never> {
+    const cleanupResults = await Promise.allSettled(
+      paths.map(filePath => fileService.deleteFile(filePath))
+    );
+    const failures = cleanupResults.flatMap(result =>
+      result.status === 'rejected' ? [result.reason] : []
+    );
+    if (failures.length > 0) {
+      throw new AggregateError(
+        [cause, ...failures],
+        'Object creation failed and uploaded files could not all be removed'
+      );
+    }
+    throw cause;
+  }
+
+  private normalizeLocation(location: {
+    description: string;
+    latitude?: number | null;
+    longitude?: number | null;
+  }): { description: string; latitude: number | null; longitude: number | null } {
+    return {
+      description: location.description,
+      latitude: location.latitude == null ? null : Number(location.latitude.toFixed(3)),
+      longitude: location.longitude == null ? null : Number(location.longitude.toFixed(3)),
+    };
+  }
+
   private mapToFeedItem(object: any, _userId?: number): ObjectFeedItem {
     const authorProfile = object.author?.profile;
     const profileImage = authorProfile?.profileImage;
@@ -249,8 +380,14 @@ export class ObjectService {
         ? {
             id: object.location.id,
             description: object.location.description,
-            latitude: Number(object.location.latitude),
-            longitude: Number(object.location.longitude),
+            latitude:
+              object.location.latitude == null
+                ? null
+                : Number(Number(object.location.latitude).toFixed(3)),
+            longitude:
+              object.location.longitude == null
+                ? null
+                : Number(Number(object.location.longitude).toFixed(3)),
           }
         : null,
       files:
@@ -262,6 +399,20 @@ export class ObjectService {
           originalName: f.originalName,
         })) || [],
       isSaved: object.isSaved || false,
+      companyId: object.companyId,
+      category: object.category,
+      expiryDate: object.expiryDate,
+      moderationStatus: object.moderationStatus,
+      moderationReviewNote: object.moderationReviewNote,
+      company: object.company
+        ? {
+            id: object.company.id,
+            name: object.company.name,
+            slug: object.company.slug,
+            verified: object.company.verified,
+            logoUrl: object.company.logoUrl,
+          }
+        : null,
     };
   }
 }

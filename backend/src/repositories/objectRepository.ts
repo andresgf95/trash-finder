@@ -1,7 +1,7 @@
 import type { WhereOptions, IncludeOptions } from 'sequelize';
-import { Op, literal } from 'sequelize';
+import { Op } from 'sequelize';
 import type { FileMimeType } from '@models';
-import { Object, User, File, Location, SavedListObject } from '@models';
+import { Object, User, File, Location, SavedList, SavedListObject } from '@models';
 import type { ObjectType } from '@models/Object';
 import type { PaginatedResult } from '@utils/pagination';
 import { applyCursorPagination, buildCursorWhereClause, encodeCursor } from '@utils/pagination';
@@ -10,6 +10,24 @@ import { getSequelize } from '@config/database';
 const sequelize = getSequelize();
 
 type MutableWhere = WhereOptions & Record<string | symbol, any>;
+
+function distanceInMeters(
+  latitudeA: number,
+  longitudeA: number,
+  latitudeB: number,
+  longitudeB: number
+): number {
+  const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
+  const latitudeDelta = toRadians(latitudeB - latitudeA);
+  const longitudeDelta = toRadians(longitudeB - longitudeA);
+  const haversine =
+    Math.sin(latitudeDelta / 2) ** 2 +
+    Math.cos(toRadians(latitudeA)) *
+      Math.cos(toRadians(latitudeB)) *
+      Math.sin(longitudeDelta / 2) ** 2;
+
+  return 6_371_000 * 2 * Math.asin(Math.min(1, Math.sqrt(haversine)));
+}
 
 const objectInclude: IncludeOptions[] = [
   {
@@ -33,6 +51,11 @@ const objectInclude: IncludeOptions[] = [
   },
   {
     association: 'location',
+    required: false,
+  },
+  {
+    association: 'company',
+    attributes: ['id', 'name', 'slug', 'verified', 'logoUrl'],
     required: false,
   },
   {
@@ -69,6 +92,11 @@ const objectIncludeForFeed: IncludeOptions[] = [
     required: false,
   },
   {
+    association: 'company',
+    attributes: ['id', 'name', 'slug', 'verified', 'logoUrl'],
+    required: false,
+  },
+  {
     association: 'files',
     required: false,
     separate: true,
@@ -96,7 +124,10 @@ export class ObjectRepository {
     );
 
     const where: MutableWhere = {
-      ...whereClause,
+      [Op.and]: [
+        ...(whereClause ? [whereClause] : []),
+        { [Op.or]: [{ type: { [Op.ne]: 'business_excess' } }, { moderationStatus: 'approved' }] },
+      ],
     };
 
     // Feed is global - don't filter by userId
@@ -115,15 +146,16 @@ export class ObjectRepository {
 
     if (userId && objects.length > 0) {
       const objectIds = objects.map(o => o.id);
-      const savedItems = await SavedListObject.findAll({
-        where: {
-          objectId: { [Op.in]: objectIds },
-          savedListId: literal(
-            `(SELECT id FROM saved_lists WHERE user_id = ${userId} AND deleted_at IS NULL)`
-          ),
-        },
-        attributes: ['objectId'],
-      });
+      const savedListId = await this.getSavedListId(userId);
+      const savedItems = savedListId
+        ? await SavedListObject.findAll({
+            where: {
+              objectId: { [Op.in]: objectIds },
+              savedListId,
+            },
+            attributes: ['objectId'],
+          })
+        : [];
       const savedObjectIds = new Set(savedItems.map(s => s.objectId));
       objects.forEach(obj => {
         obj.isSaved = savedObjectIds.has(obj.id);
@@ -156,31 +188,71 @@ export class ObjectRepository {
     });
 
     if (!object) return null;
+    if (
+      object.type === 'business_excess' &&
+      object.moderationStatus !== 'approved' &&
+      object.userId !== userId
+    ) {
+      return null;
+    }
 
     if (userId) {
-      const saved = await SavedListObject.findOne({
-        where: {
-          objectId: id,
-          savedListId: literal(
-            `(SELECT id FROM saved_lists WHERE user_id = ${userId} AND deleted_at IS NULL)`
-          ),
-        },
-      });
+      const savedListId = await this.getSavedListId(userId);
+      const saved = savedListId
+        ? await SavedListObject.findOne({ where: { objectId: id, savedListId } })
+        : null;
       object.isSaved = !!saved;
     }
 
     return object;
   }
 
+  async listBusinessExcessQueue(cursor?: string, limit = 20) {
+    const cursorFields = ['created_at', 'id'];
+    const order: Array<[string, 'DESC']> = [
+      ['created_at', 'DESC'],
+      ['id', 'DESC'],
+    ];
+    const pagination = applyCursorPagination({ cursor, limit, order, cursorFields });
+    const cursorWhere = buildCursorWhereClause(cursor, cursorFields, order);
+    const where: MutableWhere = {
+      type: 'business_excess',
+      moderationStatus: 'pending',
+    };
+    if (cursorWhere) where[Op.and] = [cursorWhere];
+    const objects = await Object.findAll({
+      where,
+      include: objectInclude,
+      order,
+      limit: pagination.limit,
+      subQuery: false,
+    });
+    const data = objects.slice(0, limit);
+    const lastObject = data[data.length - 1];
+    const hasMore = objects.length > limit;
+    return {
+      data,
+      hasMore,
+      nextCursor:
+        hasMore && lastObject
+          ? encodeCursor({ created_at: lastObject.createdAt, id: lastObject.id }, cursorFields)
+          : null,
+    };
+  }
+
   async create(data: {
     type: ObjectType;
+    moderationStatus: 'pending' | 'approved' | 'rejected';
     title: string;
     description: string;
     userId: number;
+    companyId: number | null;
+    category: string | null;
+    expiryDate: Date | null;
     location: {
       description: string;
-      latitude: number;
-      longitude: number;
+      latitude: number | null;
+      longitude: number | null;
     };
     files: Array<{
       filename: string;
@@ -197,6 +269,10 @@ export class ObjectRepository {
           description: data.description,
           userId: data.userId,
           type: data.type,
+          moderationStatus: data.moderationStatus,
+          companyId: data.companyId,
+          category: data.category,
+          expiryDate: data.expiryDate,
         },
         { transaction }
       );
@@ -239,8 +315,8 @@ export class ObjectRepository {
       description?: string;
       location?: {
         description: string;
-        latitude: number;
-        longitude: number;
+        latitude: number | null;
+        longitude: number | null;
       };
     }
   ): Promise<Object | null> {
@@ -254,6 +330,12 @@ export class ObjectRepository {
 
       if (data.title !== undefined) object.title = data.title;
       if (data.description !== undefined) object.description = data.description;
+      if (object.type === 'business_excess') {
+        object.moderationStatus = 'pending';
+        object.moderatedByUserId = null;
+        object.moderatedAt = null;
+        object.moderationReviewNote = null;
+      }
 
       await object.save({ transaction });
 
@@ -305,15 +387,19 @@ export class ObjectRepository {
     await User.increment('karma', { by: amount, where: { id: userId } });
   }
 
-  async isSaved(objectId: number, userId: number): Promise<boolean> {
-    const saved = await SavedListObject.findOne({
-      where: {
-        objectId,
-        savedListId: literal(
-          `(SELECT id FROM saved_lists WHERE user_id = ${userId} AND deleted_at IS NULL)`
-        ),
-      },
+  private async getSavedListId(userId: number): Promise<number | null> {
+    const savedList = await SavedList.findOne({
+      where: { userId },
+      attributes: ['id'],
     });
+    return savedList?.id ?? null;
+  }
+
+  async isSaved(objectId: number, userId: number): Promise<boolean> {
+    const savedListId = await this.getSavedListId(userId);
+    if (!savedListId) return false;
+
+    const saved = await SavedListObject.findOne({ where: { objectId, savedListId } });
     return !!saved;
   }
 
@@ -330,10 +416,10 @@ export class ObjectRepository {
     longitude?: number;
     radius?: number;
     tags?: string[];
+    type?: ObjectType;
   }): Promise<PaginatedResult<Object>> {
-    const { cursor, limit, userId, query, latitude, longitude, radius, tags } = options;
+    const { cursor, limit, userId, query, latitude, longitude, radius, tags, type } = options;
 
-    const paginationOptions = applyCursorPagination({ cursor, limit });
     const whereClause = buildCursorWhereClause(
       cursor,
       ['created_at', 'id'],
@@ -343,108 +429,147 @@ export class ObjectRepository {
       ]
     );
 
-    const where: MutableWhere = {
-      ...whereClause,
-    };
+    const where: MutableWhere = {};
+    const filters: WhereOptions[] = [];
+
+    if (type) filters.push({ type });
 
     if (query) {
       const pattern = `%${query}%`;
       if (sequelize.getDialect() === 'sqlite') {
-        where[Op.or] = [{ title: { [Op.like]: pattern } }, { description: { [Op.like]: pattern } }];
+        filters.push({
+          [Op.or]: [{ title: { [Op.like]: pattern } }, { description: { [Op.like]: pattern } }],
+        });
       } else {
-        where[Op.or] = [
-          { title: { [Op.iLike]: `%${query}%` } },
-          { description: { [Op.iLike]: `%${query}%` } },
-        ];
+        filters.push({
+          [Op.or]: [{ title: { [Op.iLike]: pattern } }, { description: { [Op.iLike]: pattern } }],
+        });
       }
     }
 
     if (tags && tags.length > 0) {
-      where[Op.and] = where[Op.and] || [];
       if (sequelize.getDialect() === 'sqlite') {
         const tagConditions = tags.map(tag => ({ title: { [Op.like]: `%${tag}%` } }));
-        where[Op.and].push({ [Op.or]: tagConditions });
+        filters.push({ [Op.or]: tagConditions });
       } else {
         const tagConditions = tags.map(tag => ({ title: { [Op.iLike]: `%${tag}%` } }));
-        where[Op.and].push({ [Op.or]: tagConditions });
+        filters.push({ [Op.or]: tagConditions });
       }
     }
+    filters.push({
+      [Op.or]: [{ type: { [Op.ne]: 'business_excess' } }, { moderationStatus: 'approved' }],
+    });
+    where[Op.and] = filters;
 
     // Create a local copy of the include array to avoid mutating the shared constant
     const localInclude = [...objectIncludeForFeed];
 
     if (latitude !== undefined && longitude !== undefined && radius !== undefined) {
-      const lat = latitude;
-      const lon = longitude;
-      const radKm = radius / 1000;
-      const isSqlite = sequelize.getDialect() === 'sqlite';
+      const latitudeDelta = radius / 110_000;
+      const minLatitude = Math.max(-90, latitude - latitudeDelta);
+      const maxLatitude = Math.min(90, latitude + latitudeDelta);
+      const maxAbsoluteLatitude = Math.max(Math.abs(minLatitude), Math.abs(maxLatitude));
+      const longitudeDelta =
+        radius / (110_000 * Math.max(Math.cos((maxAbsoluteLatitude * Math.PI) / 180), 0.000001));
+      const locationWhere: MutableWhere = {
+        latitude: {
+          [Op.between]: [minLatitude, maxLatitude],
+        },
+        deletedAt: null,
+      };
 
-      if (isSqlite) {
-        // For SQLite, use a simple bounding box approximation
-        // 1 degree latitude ≈ 111 km, 1 degree longitude ≈ 111 km * cos(lat)
-        const latDelta = radKm / 111;
-        const lonDelta = radKm / (111 * Math.cos((lat * Math.PI) / 180));
-
-        // Use include with where condition instead of EXISTS subquery
-        localInclude.push({
-          association: 'location',
-          required: true,
-          where: {
-            latitude: {
-              [Op.between]: [lat - latDelta, lat + latDelta],
-            },
-            longitude: {
-              [Op.between]: [lon - lonDelta, lon + lonDelta],
-            },
-            deletedAt: null,
-          },
-        });
-      } else {
-        // PostgreSQL - use proper Haversine formula (bounding box approximation for now)
-        const lat = latitude;
-        const lon = longitude;
-
-        const latDelta = radKm / 111;
-        const lonDelta = radKm / (111 * Math.cos((lat * Math.PI) / 180));
-
-        localInclude.push({
-          association: 'location',
-          required: true,
-          where: {
-            latitude: {
-              [Op.between]: [lat - latDelta, lat + latDelta],
-            },
-            longitude: {
-              [Op.between]: [lon - lonDelta, lon + lonDelta],
-            },
-            deletedAt: null,
-          },
-        });
+      if (longitudeDelta < 180) {
+        const minimumLongitude = longitude - longitudeDelta;
+        const maximumLongitude = longitude + longitudeDelta;
+        if (minimumLongitude < -180) {
+          locationWhere[Op.or] = [
+            { longitude: { [Op.gte]: minimumLongitude + 360 } },
+            { longitude: { [Op.lte]: maximumLongitude } },
+          ];
+        } else if (maximumLongitude > 180) {
+          locationWhere[Op.or] = [
+            { longitude: { [Op.gte]: minimumLongitude } },
+            { longitude: { [Op.lte]: maximumLongitude - 360 } },
+          ];
+        } else {
+          locationWhere.longitude = { [Op.between]: [minimumLongitude, maximumLongitude] };
+        }
       }
+
+      localInclude.push({ association: 'location', required: true, where: locationWhere });
     }
 
-    const objects = await Object.findAll({
-      where,
-      include: localInclude, // Use local copy instead of shared constant
-      order: [
-        ['created_at', 'DESC'],
-        ['id', 'DESC'],
-      ],
-      limit: paginationOptions.limit,
-      subQuery: false,
-    });
+    const order: Array<[string, 'DESC']> = [
+      ['created_at', 'DESC'],
+      ['id', 'DESC'],
+    ];
+    let objects: Object[];
+    if (latitude !== undefined && longitude !== undefined && radius !== undefined) {
+      const candidateLimit = Math.max(limit * 2, 50);
+      const matchingObjects: Object[] = [];
+      let scanCursor = cursor;
+      let exhausted = false;
+
+      while (matchingObjects.length <= limit && !exhausted) {
+        const scanCursorWhere = buildCursorWhereClause(scanCursor, ['created_at', 'id'], order);
+        const scanWhere: MutableWhere =
+          scanCursorWhere === null ? { ...where } : { [Op.and]: [where, scanCursorWhere] };
+        const candidates = await Object.findAll({
+          where: scanWhere,
+          include: localInclude,
+          order,
+          limit: candidateLimit,
+          subQuery: false,
+        });
+        if (candidates.length === 0) break;
+
+        matchingObjects.push(
+          ...candidates.filter(candidate => {
+            if (candidate.location?.latitude == null || candidate.location.longitude == null) {
+              return false;
+            }
+            const candidateLatitude = Number(candidate.location?.latitude);
+            const candidateLongitude = Number(candidate.location?.longitude);
+            return (
+              Number.isFinite(candidateLatitude) &&
+              Number.isFinite(candidateLongitude) &&
+              distanceInMeters(latitude, longitude, candidateLatitude, candidateLongitude) <= radius
+            );
+          })
+        );
+
+        const lastCandidate = candidates[candidates.length - 1];
+        scanCursor = encodeCursor({ created_at: lastCandidate.createdAt, id: lastCandidate.id }, [
+          'created_at',
+          'id',
+        ]);
+        exhausted = candidates.length < candidateLimit;
+      }
+      objects = matchingObjects.slice(0, limit + 1);
+    } else {
+      const pageWhere: MutableWhere =
+        whereClause === null ? { ...where } : { [Op.and]: [where, whereClause] };
+      objects = await Object.findAll({
+        where: pageWhere,
+        include: localInclude,
+        order,
+        limit: limit + 1,
+        subQuery: false,
+      });
+    }
 
     if (userId && objects.length > 0) {
       const objectIds = objects.map(o => o.id);
-      const savedItems = await SavedListObject.findAll({
-        where: {
-          objectId: { [Op.in]: objectIds },
-          savedListId: literal(
-            `(SELECT id FROM saved_lists WHERE user_id = ${userId} AND deleted_at IS NULL)`
-          ),
-        },
-        attributes: ['objectId'],
-      });
+      const savedListId = await this.getSavedListId(userId);
+      const savedItems = savedListId
+        ? await SavedListObject.findAll({
+            where: {
+              objectId: { [Op.in]: objectIds },
+              savedListId,
+            },
+            attributes: ['objectId'],
+          })
+        : [];
       const savedObjectIds = new Set(savedItems.map(s => s.objectId));
       objects.forEach(obj => {
         obj.isSaved = savedObjectIds.has(obj.id);

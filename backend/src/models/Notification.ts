@@ -85,7 +85,11 @@ Notification.init(
     underscored: true,
     timestamps: true,
     paranoid: false,
-    indexes: [{ fields: ['user_id', 'read_at'] }, { fields: ['swap_id'] }],
+    indexes: [
+      { fields: ['user_id', 'read_at'] },
+      { fields: ['user_id', 'created_at', 'id'] },
+      { fields: ['swap_id'] },
+    ],
   }
 );
 

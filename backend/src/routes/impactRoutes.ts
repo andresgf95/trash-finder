@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { authMiddleware, optionalAuthMiddleware } from '@middlewares/auth';
 import { validate } from '@middlewares/validation';
-import { impactCompanySchema, impactLeaderboardSchema } from '@validations/circular';
+import { impactCompanySchema } from '@validations/circular';
 import { impactController } from '@controllers/impactController';
 import { asyncHandler } from '@middlewares/errorHandler';
 
@@ -14,10 +14,4 @@ router.get(
   asyncHandler(impactController.company)
 );
 router.get('/global', optionalAuthMiddleware, asyncHandler(impactController.global));
-router.get(
-  '/leaderboard',
-  optionalAuthMiddleware,
-  validate(impactLeaderboardSchema),
-  asyncHandler(impactController.leaderboard)
-);
 export default router;

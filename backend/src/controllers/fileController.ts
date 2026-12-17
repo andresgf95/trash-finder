@@ -32,8 +32,10 @@ export const fileController = {
       return;
     }
 
-    const savedFiles = await Promise.all(
-      files.map(async file => {
+    const savedPaths: string[] = [];
+    const savedFiles: File[] = [];
+    try {
+      for (const file of files) {
         const mimeType = detectImageMimeType(file.buffer);
         if (!mimeType || mimeType !== file.mimetype) {
           throw new ValidationError(
@@ -41,8 +43,10 @@ export const fileController = {
           );
         }
         const filename = `${uuidv4()}${extensionForMimeType(mimeType)}`;
-        const relativePath = await fileService.saveFile(file.buffer, filename, mimeType);
-        return fileRepository.createFile({
+        const relativePath = `/uploads/${filename}`;
+        savedPaths.push(relativePath);
+        await fileService.saveFile(file.buffer, filename, mimeType);
+        const savedFile = await fileRepository.createFile({
           objectId: null,
           filename,
           originalName: file.originalname,
@@ -50,8 +54,24 @@ export const fileController = {
           size: file.size,
           path: relativePath,
         });
-      })
-    );
+        savedFiles.push(savedFile);
+      }
+    } catch (error) {
+      const cleanupResults = await Promise.allSettled([
+        ...savedFiles.map(file => file.destroy()),
+        ...savedPaths.map(filePath => fileService.deleteFile(filePath)),
+      ]);
+      const cleanupErrors = cleanupResults.flatMap(result =>
+        result.status === 'rejected' ? [result.reason] : []
+      );
+      if (cleanupErrors.length > 0) {
+        throw new AggregateError(
+          [error, ...cleanupErrors],
+          'File upload failed and stored files could not all be removed'
+        );
+      }
+      throw error;
+    }
 
     successResponse.created(res, { files: savedFiles }, 'FILE_UPLOADED');
   }),
@@ -66,15 +86,14 @@ export const fileController = {
       return;
     }
 
-    const filePath = fileService.getFilePath(file.path);
-
-    if (!fileService.fileExists(file.path)) {
-      errorResponse.notFound(res, 'NOT_FOUND', 'Ficheiro non atopado no servidor');
+    if (!FILE_CONSTRAINTS.ALLOWED_MIME_TYPES.includes(file.mimeType)) {
+      errorResponse.notFound(res, 'NOT_FOUND', 'Tipo de ficheiro non permitido');
       return;
     }
 
-    if (!FILE_CONSTRAINTS.ALLOWED_MIME_TYPES.includes(file.mimeType)) {
-      errorResponse.notFound(res, 'NOT_FOUND', 'Tipo de ficheiro non permitido');
+    const contents = await fileService.readFile(file.path);
+    if (!contents) {
+      errorResponse.notFound(res, 'NOT_FOUND', 'Ficheiro non atopado no servidor');
       return;
     }
 
@@ -84,7 +103,7 @@ export const fileController = {
       'Content-Disposition',
       `inline; filename="${sanitizeDownloadName(file.originalName)}"`
     );
-    res.sendFile(filePath);
+    res.send(contents);
   }),
 
   deleteFile: asyncHandler(async (req: AuthenticatedRequest, res: Response) => {

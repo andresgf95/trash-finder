@@ -1,6 +1,7 @@
 import type { Dialect } from 'sequelize';
 import { Sequelize } from 'sequelize';
 import { getEnv } from './env';
+import { getPostgresSslOptions } from './postgresSsl';
 
 const env = getEnv();
 
@@ -36,14 +37,7 @@ function createSequelizeInstance(): Sequelize {
       );
     }
 
-    const ssl =
-      env.NODE_ENV === 'production'
-        ? {
-            require: true,
-            rejectUnauthorized: true,
-            ...(env.DB_SSL_CA ? { ca: env.DB_SSL_CA } : {}),
-          }
-        : false;
+    const ssl = getPostgresSslOptions(env.NODE_ENV, env.DB_SSL_CA);
 
     if (env.DB_URL) {
       return new Sequelize(env.DB_URL, {

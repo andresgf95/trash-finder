@@ -16,6 +16,7 @@ export interface RegisterResult {
     userName: string;
     email: string;
     karma: number;
+    role: 'user' | 'moderator' | 'admin';
   };
   tokens: TokenPair;
 }
@@ -26,6 +27,7 @@ export interface LoginResult {
     userName: string;
     email: string;
     karma: number;
+    role: 'user' | 'moderator' | 'admin';
   };
   tokens: TokenPair;
 }
@@ -76,6 +78,7 @@ export async function register(data: {
       userName: result.userName,
       email: result.email,
       karma: result.karma,
+      role: result.role,
     },
     tokens: { accessToken, refreshToken },
   };
@@ -116,6 +119,7 @@ export async function login(data: {
       userName: user.userName,
       email: user.email,
       karma: user.karma,
+      role: user.role,
     },
     tokens: { accessToken, refreshToken },
   };

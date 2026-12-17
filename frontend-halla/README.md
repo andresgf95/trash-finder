@@ -26,6 +26,7 @@ Crea `.env.local`:
 
 ```dotenv
 VITE_API_URL=http://localhost:3000/api/v1
+VITE_MAP_TILE_URL=https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png
 ```
 
 Arranca Vite:
@@ -35,8 +36,11 @@ npm run dev
 ```
 
 El frontend queda disponible normalmente en `http://localhost:5173`. Si el
-backend usa otro puerto, actualiza `VITE_API_URL`. Esta variable se incorpora
-al bundle y no debe contener secretos.
+backend usa otro puerto, actualiza `VITE_API_URL`. Estas variables se
+incorporan al bundle y no deben contener secretos. El mapa usa teselas de
+OpenStreetMap por defecto y envía al proveedor la IP y la zona visible; en
+producción configura un proveedor cuyas condiciones, límites y prácticas de
+privacidad sean adecuados. Mantén la atribución visible.
 
 ## Producción
 

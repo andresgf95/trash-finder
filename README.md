@@ -10,16 +10,19 @@ frontend web separados:
 - `backend/`: API Express con TypeScript, Sequelize y JWT.
 - `frontend-halla/`: aplicación React con Vite, TypeScript y TanStack Query.
 - `HALLA_MASTER_PLAN.md`: decisiones de producto, arquitectura y roadmap.
+- `docs/HALLA_MARKET_LAUNCH_ROADMAP.md`: gates y trabajo necesario para llegar
+  desde el piloto hiperlocal a un lanzamiento público limitado.
 - `MEMORY.md`: contexto operativo actualizado para retomar el desarrollo.
 - `.github/workflows/ci.yml`: pipeline de lint, compilación, pruebas y migraciones.
 
 ## Estado actual
 
-**Fase actual: cierre de la consolidación B2C y del rebranding frontend.**
-El producto ya tiene el núcleo circular implementado y el frontend principal
-alineado con el sistema visual HALLA. El trabajo inmediato debe centrarse en
-calidad, observabilidad, pruebas end-to-end y preparación de staging antes de
-añadir nuevas reglas de negocio.
+**Fase actual: validación del producto circular y preparación de un piloto
+hiperlocal.** El núcleo B2C está implementado; se añadieron publicación de
+excedentes B2B, filtros/mapa con ubicación aproximada y almacenamiento local o
+compatible con S3. Antes de abrir un piloto hacen falta validación operacional
+con PostgreSQL y un proveedor S3 real, además de observabilidad, copias de
+seguridad y pruebas legales/de mercado.
 
 El núcleo B2C y el dominio circular están implementados y validados:
 
@@ -38,16 +41,16 @@ El núcleo B2C y el dominio circular están implementados y validados:
 - health checks, request IDs y logs de error estructurados;
 - validación de imágenes mediante firmas binarias y almacenamiento no expuesto.
 
-La última validación local produjo **203 pruebas backend correctas y 9 pruebas
-E2E frontend correctas**, build correcto de backend y frontend, typecheck
-correcto en ambas aplicaciones y migraciones
-SQLite ejecutables desde una base limpia. El lint no presenta errores
-bloqueantes. Persisten dos advertencias no bloqueantes: restauración de sesión
-en `AuthProvider` y compatibilidad de `react-hook-form` en `RegisterPage`,
+La última validación local produjo **242 pruebas backend correctas** y
+**15 pruebas E2E frontend correctas**, build correcto y typecheck correcto. Las
+26 migraciones SQLite se ejecutan desde una base limpia. El lint no presenta
+errores bloqueantes. Persisten dos advertencias no bloqueantes: restauración de
+sesión en `AuthProvider` y compatibilidad de `react-hook-form` en `RegisterPage`,
 además de vulnerabilidades transitivas del backend que requieren una
 actualización controlada y no un `npm audit fix --force` automático. La
-auditoría runtime actual muestra **5 vulnerabilidades moderadas**, sin críticas
-ni altas; ya se actualizaron `bcrypt` 6, `zod` 4, `uuid` 11 y `node-cron` 4.
+auditoría runtime actual del backend muestra **10 vulnerabilidades moderadas**,
+sin críticas ni altas; la auditoría runtime del frontend queda limpia. Ya se
+actualizaron `bcrypt` 6, `zod` 4, `uuid` 11 y `node-cron` 4.
 
 ### Entregas recientes
 
@@ -117,7 +120,7 @@ Las páginas principales son:
 | `/profile` | Perfil y preferencias de avisos |
 | `/swaps` | Gestión y métricas de trueques |
 | `/company` | Panel de empresa y verificación |
-| `/impact` | Impacto individual, global y leaderboard |
+| `/impact` | Trueques completados y objetos transferidos, contados por separado y sin ranking público |
 | `/notifications` | Avisos persistidos y lectura |
 
 ## Dominio de trueques
@@ -145,8 +148,9 @@ Reglas relevantes:
 
 ## Migraciones
 
-Actualmente existen 21 migraciones, desde la creación de usuarios hasta las
-preferencias de notificación:
+Actualmente existen 26 migraciones, desde la creación de usuarios hasta
+ubicaciones con coordenadas opcionales y redondeadas y campos para excedentes
+empresariales:
 
 ```bash
 cd backend
@@ -168,6 +172,8 @@ Las migraciones de las fases circulares más recientes son:
 - `19-add-swap-confirmations.ts`
 - `20-create-notifications.ts`
 - `21-add-notification-preferences.ts`
+- `23-make-location-coordinates-optional.ts`
+- `24-add-business-excess-fields.ts`
 
 ## Puesta en marcha y configuración
 
@@ -278,14 +284,22 @@ JWT_REFRESH_SECRET=<secreto-aleatorio-de-32-caracteres-o-mas>
 JWT_ACCESS_EXPIRY=15m
 JWT_REFRESH_EXPIRY=7d
 FRONTEND_URL=https://app.example.com
-UPLOAD_DIR=/var/lib/halla/uploads
+FILE_STORAGE_DRIVER=s3
+S3_ENDPOINT=https://<endpoint-del-proveedor>
+S3_REGION=auto
+S3_BUCKET=halla-uploads
+S3_ACCESS_KEY_ID=<credencial-del-bucket>
+S3_SECRET_ACCESS_KEY=<secreto-del-bucket>
 LOG_LEVEL=info
 ```
 
 `DB_URL` puede sustituirse por `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` y
 `DB_PASSWORD`. Si el proveedor PostgreSQL requiere una CA, `DB_SSL_CA` debe
 apuntar a un archivo disponible en el servidor. En producción la validación TLS
-está activada (`rejectUnauthorized=true`).
+está activada (`rejectUnauthorized=true`). `FILE_STORAGE_DRIVER=local` sólo es
+adecuado si `UPLOAD_DIR` reside en un volumen persistente con copias de
+seguridad. Para despliegues con filesystem efímero, configura un bucket privado
+compatible con S3; el backend sirve los archivos sin exponer el bucket.
 
 El proceso ejecuta las tareas periódicas de limpieza de refresh tokens y
 reservas de trueques. Usa un supervisor de procesos y evita ejecutar varias
@@ -389,10 +403,14 @@ El siguiente bloque de trabajo recomendado, por orden, es:
    observabilidad y un único scheduler activo.
 4. Evaluar y actualizar vulnerabilidades runtime del backend de forma
    compatible, separando las dependencias de desarrollo cuando sea posible.
-5. Seleccionar proveedor de correo/push, definir consentimiento y diseñar
-   entregas asíncronas reintentables.
-6. Confirmar si el leaderboard debe depender sólo de métricas materializadas o
-   de eventos de transferencia completada.
+5. Completar revisión legal y de privacidad antes de instrumentar analítica o
+   habilitar comunicaciones externas.
+6. Cerrar confirmación, cancelación y disputas para donaciones/excedentes; las
+   cifras de actividad distinguen los trueques completados (un conteo por acuerdo)
+   de los objetos transferidos; donaciones y excedentes empresariales aún no se
+   cuentan como entregas confirmadas.
+7. Validar demanda y coste de operación con entrevistas y un piloto hiperlocal
+   antes de monetizar o expandirse.
 
 La configuración y el procedimiento de despliegue de staging están descritos
 en [`backend/STAGING_RUNBOOK.md`](./backend/STAGING_RUNBOOK.md). El backend

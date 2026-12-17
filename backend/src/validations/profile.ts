@@ -38,6 +38,8 @@ export const updateUserSchema = z.object({
       .email('Email inválido')
       .max(100, 'O email non pode ter máis de 100 caracteres')
       .optional(),
+    currentPassword: z.string().optional(),
+    newPassword: z.string().optional(),
     notificationPreferences: z
       .object({
         swap_created: z.boolean().optional(),

@@ -9,6 +9,7 @@ import swapRoutes from './swapRoutes';
 import companyRoutes from './companyRoutes';
 import impactRoutes from './impactRoutes';
 import { getSequelize } from '@config/database';
+import { fileService } from '@services/fileService';
 import notificationRoutes from './notificationRoutes';
 import { asyncHandler } from '@middlewares/errorHandler';
 
@@ -38,12 +39,20 @@ router.get('/health', (_, res) => {
 router.get(
   '/ready',
   asyncHandler(async (_, res) => {
-    try {
-      await getSequelize().authenticate();
-      res.json({ status: 'ready', timestamp: new Date().toISOString() });
-    } catch {
-      res.status(503).json({ status: 'unready', timestamp: new Date().toISOString() });
-    }
+    const [database, storage] = await Promise.allSettled([
+      getSequelize().authenticate(),
+      fileService.checkAvailability(),
+    ]);
+    const checks = {
+      database: database.status === 'fulfilled',
+      storage: storage.status === 'fulfilled',
+    };
+    const ready = checks.database && checks.storage;
+    res.status(ready ? 200 : 503).json({
+      status: ready ? 'ready' : 'unready',
+      timestamp: new Date().toISOString(),
+      checks,
+    });
   })
 );
 

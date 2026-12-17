@@ -7,7 +7,17 @@ export function validate(schema: ZodType) {
   return (req: Request, res: Response, next: NextFunction): void => {
     void schema
       .parseAsync({ body: req.body, query: req.query, params: req.params })
-      .then(() => next())
+      .then(value => {
+        const parsed = value as {
+          body?: Request['body'];
+          query?: Request['query'];
+          params?: Request['params'];
+        };
+        if (parsed.body !== undefined) req.body = parsed.body;
+        if (parsed.query !== undefined) req.query = parsed.query;
+        if (parsed.params !== undefined) req.params = parsed.params;
+        next();
+      })
       .catch(error => handleValidationError(error, res, next));
   };
 }

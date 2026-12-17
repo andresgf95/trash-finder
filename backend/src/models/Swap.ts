@@ -184,6 +184,8 @@ Swap.init(
     indexes: [
       { fields: ['proposer_id'] },
       { fields: ['receiver_id'] },
+      { fields: ['proposer_id', 'proposed_at', 'id'] },
+      { fields: ['receiver_id', 'proposed_at', 'id'] },
       { fields: ['offered_object_id'] },
       { fields: ['wanted_object_id'] },
       { fields: ['status'] },

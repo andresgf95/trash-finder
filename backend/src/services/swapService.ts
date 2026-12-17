@@ -4,6 +4,7 @@ import { Op } from 'sequelize';
 import type { Transaction } from 'sequelize';
 import { getSequelize } from '@config/database';
 import { notificationService } from '@services/notificationService';
+import { applyCursorPagination, buildCursorWhereClause, encodeCursor } from '@utils/pagination';
 
 const sequelize = getSequelize();
 const ACTIVE_STATUSES: Array<'pending' | 'accepted'> = ['pending', 'accepted'];
@@ -102,17 +103,42 @@ export const swapService = {
     });
   },
 
-  async listMine(userId: number) {
-    return Swap.findAll({
-      where: [{ proposerId: userId }, { receiverId: userId }],
+  async listMine(userId: number, cursor?: string, limit = 20) {
+    const cursorFields = ['proposed_at', 'id'] as const;
+    const order: Array<[string, 'DESC']> = [
+      ['proposed_at', 'DESC'],
+      ['id', 'DESC'],
+    ];
+    const pagination = applyCursorPagination({ cursor, limit, cursorFields, order });
+    const cursorWhere = buildCursorWhereClause(cursor, cursorFields, order);
+    const swaps = await Swap.findAll({
+      where: {
+        [Op.and]: [
+          { [Op.or]: [{ proposerId: userId }, { receiverId: userId }] },
+          ...(cursorWhere ? [cursorWhere] : []),
+        ],
+      },
       include: [
         { model: User, as: 'proposer', attributes: ['id', 'userName'] },
         { model: User, as: 'receiver', attributes: ['id', 'userName'] },
         { model: Object, as: 'offeredObject' },
         { model: Object, as: 'wantedObject' },
       ],
-      order: [['proposedAt', 'DESC']],
+      order,
+      limit: pagination.limit,
     });
+
+    const data = swaps.slice(0, limit);
+    const hasMore = swaps.length > limit;
+    const lastSwap = data[data.length - 1];
+    return {
+      data,
+      hasMore,
+      nextCursor:
+        hasMore && lastSwap
+          ? encodeCursor({ proposed_at: lastSwap.proposedAt, id: lastSwap.id }, cursorFields)
+          : null,
+    };
   },
 
   async metrics() {
@@ -207,6 +233,7 @@ export const swapService = {
           if (swap.proposerConfirmedAt && swap.receiverConfirmedAt) {
             for (const object of objects) {
               object.availability = 'transferred';
+              object.transferredAt = confirmedAt;
               await object.save({ transaction });
             }
             swap.status = 'completed';

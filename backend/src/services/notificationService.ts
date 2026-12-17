@@ -2,6 +2,7 @@ import { Notification, UserProfile } from '@models';
 import type { NotificationType } from '@models/Notification';
 import type { Transaction } from 'sequelize';
 import { Op } from 'sequelize';
+import { applyCursorPagination, buildCursorWhereClause, encodeCursor } from '@utils/pagination';
 
 export const notificationService = {
   async create(
@@ -22,12 +23,36 @@ export const notificationService = {
     return Notification.create({ userId, type, title, message, swapId }, { transaction });
   },
 
-  async listMine(userId: number) {
-    return Notification.findAll({
-      where: { userId },
-      order: [['createdAt', 'DESC']],
-      limit: 50,
+  async listMine(userId: number, cursor?: string, limit = 20) {
+    const cursorFields = ['created_at', 'id'] as const;
+    const order: Array<[string, 'DESC']> = [
+      ['created_at', 'DESC'],
+      ['id', 'DESC'],
+    ];
+    const pagination = applyCursorPagination({ cursor, limit, cursorFields, order });
+    const cursorWhere = buildCursorWhereClause(cursor, cursorFields, order);
+    const notifications = await Notification.findAll({
+      where: {
+        [Op.and]: [{ userId }, ...(cursorWhere ? [cursorWhere] : [])],
+      },
+      order,
+      limit: pagination.limit,
     });
+
+    const data = notifications.slice(0, limit);
+    const hasMore = notifications.length > limit;
+    const lastNotification = data[data.length - 1];
+    return {
+      data,
+      hasMore,
+      nextCursor:
+        hasMore && lastNotification
+          ? encodeCursor(
+              { created_at: lastNotification.createdAt, id: lastNotification.id },
+              cursorFields
+            )
+          : null,
+    };
   },
 
   async unreadCount(userId: number) {

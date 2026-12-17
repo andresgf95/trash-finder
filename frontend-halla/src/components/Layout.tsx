@@ -70,6 +70,11 @@ export function Layout() {
                     <NavLink to="/saved" className="block px-4 py-2 text-sm font-semibold text-ink hover:bg-cream" onClick={() => setUserMenuOpen(false)}>
                       Mis guardados
                     </NavLink>
+                    {(user?.role === 'moderator' || user?.role === 'admin') && (
+                      <NavLink to="/moderation" className="block px-4 py-2 text-sm font-semibold text-ink hover:bg-cream" onClick={() => setUserMenuOpen(false)}>
+                        Moderación B2B
+                      </NavLink>
+                    )}
                     <hr className="my-1 border-[#e5e9e3]" />
                     <button
                       onClick={() => logout()}
@@ -114,6 +119,11 @@ export function Layout() {
             <NavLink to="/notifications" className="block rounded-xl py-2 text-sm font-semibold text-ink hover:bg-white" onClick={() => setMobileMenuOpen(false)}>
               Avisos
             </NavLink>
+            {(user?.role === 'moderator' || user?.role === 'admin') && (
+              <NavLink to="/moderation" className="block rounded-xl py-2 text-sm font-semibold text-ink hover:bg-white" onClick={() => setMobileMenuOpen(false)}>
+                Moderación B2B
+              </NavLink>
+            )}
             <hr className="my-2 border-[#e5e9e3]" />
             <NavLink to="/create" className="btn-primary w-full" onClick={() => setMobileMenuOpen(false)}>
               + Publicar objeto

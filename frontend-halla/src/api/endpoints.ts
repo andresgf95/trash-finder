@@ -21,10 +21,12 @@ import type {
   CompanyDashboard,
   CompanyData,
   UpdateCompanyData,
-  LeaderboardEntry,
   SwapMetrics,
   NotificationListResponse,
   NotificationPreferences,
+  ModerationDecision,
+  ModerationQueueResponse,
+  CompanyVerificationQueueItem,
 } from '../types/api'
 
 // Auth endpoints
@@ -65,7 +67,7 @@ export const objectApi = {
     return response.data.data
   },
 
-  search: async (params: { q?: string; latitude?: number; longitude?: number; radius?: number; tags?: string; cursor?: string; limit?: number } = {}): Promise<ObjectFeedResponse> => {
+  search: async (params: { q?: string; latitude?: number; longitude?: number; radius?: number; tags?: string; type?: string; cursor?: string; limit?: number } = {}): Promise<ObjectFeedResponse> => {
     const response = await apiClient.get('/objects/search', { params })
     return response.data.data
   },
@@ -88,6 +90,9 @@ export const objectApi = {
     if (data.type) {
       formData.append('type', data.type)
     }
+    if (data.companyId) formData.append('companyId', String(data.companyId))
+    if (data.category) formData.append('category', data.category)
+    if (data.expiryDate) formData.append('expiryDate', data.expiryDate)
 
     const response = await apiClient.post('/objects', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
@@ -213,8 +218,8 @@ export const swapApi = {
 }
 
 export const notificationApi = {
-  list: async (): Promise<NotificationListResponse> => {
-    const response = await apiClient.get('/notifications')
+  list: async (cursor?: string, limit = 20): Promise<NotificationListResponse> => {
+    const response = await apiClient.get('/notifications', { params: { cursor, limit } })
     return response.data.data
   },
   markRead: async (id: number): Promise<void> => {
@@ -257,11 +262,34 @@ export const companyApi = {
     return response.data.data
   },
 
+  getVerificationQueue: async (cursor?: string): Promise<ModerationQueueResponse<CompanyVerificationQueueItem>> => {
+    const response = await apiClient.get('/companies/moderation/verifications', { params: { cursor } })
+    const { companies, ...pagination } = response.data.data
+    return { items: companies, ...pagination }
+  },
+
+  reviewVerification: async (id: number, decision: ModerationDecision): Promise<{ company: Company }> => {
+    const response = await apiClient.post(`/companies/${id}/verification-review`, decision)
+    return response.data.data
+  },
+
   getRSCCertificate: async (id: number, period: string): Promise<Blob> => {
     const response = await apiClient.get(`/companies/${id}/rsc-certificate/${period}`, {
       responseType: 'blob',
     })
     return response.data
+  },
+}
+
+export const moderationApi = {
+  getBusinessExcessQueue: async (cursor?: string): Promise<ModerationQueueResponse<ObjectFeedItem>> => {
+    const response = await apiClient.get('/objects/moderation/business-excess', { params: { cursor } })
+    const { objects, ...pagination } = response.data.data
+    return { items: objects, ...pagination }
+  },
+
+  reviewBusinessExcess: async (id: number, decision: ModerationDecision): Promise<void> => {
+    await apiClient.post(`/objects/${id}/moderation-review`, decision)
   },
 }
 
@@ -282,10 +310,6 @@ export const impactApi = {
     return response.data.data
   },
 
-  getLeaderboard: async (type: 'users' | 'companies', period: 'week' | 'month' | 'year', limit = 10): Promise<LeaderboardEntry[]> => {
-    const response = await apiClient.get('/impact/leaderboard', { params: { type, period, limit } })
-    return response.data.data
-  },
 }
 
 // Report endpoints
@@ -314,6 +338,7 @@ export default {
   savedList: savedListApi,
   swaps: swapApi,
   companies: companyApi,
+  moderation: moderationApi,
   impact: impactApi,
   notifications: notificationApi,
   reports: reportApi,

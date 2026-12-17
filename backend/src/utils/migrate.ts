@@ -1,18 +1,20 @@
 import { Umzug, SequelizeStorage } from 'umzug';
 import { getSequelize, connectDatabase, closeDatabase } from '@config/database';
 import { getEnv } from '@config/env';
+import path from 'path';
 
 const env = getEnv();
+const migrationExtension = __filename.endsWith('.ts') ? 'ts' : 'js';
 
 export const umzug = new Umzug({
   migrations: {
-    glob: 'src/migrations/*.ts',
+    glob: path.join(__dirname, '../migrations', `*.${migrationExtension}`),
     resolve: ({ name, path: migrationPath, context }) => {
       if (!migrationPath) throw new Error(`Migration path not found for ${name}`);
       const migration = require(migrationPath);
       const queryInterface = context.getQueryInterface();
       return {
-        name,
+        name: name.replace(/\.js$/, '.ts'),
         up: async () => migration.up(queryInterface),
         down: async () => migration.down(queryInterface),
       };

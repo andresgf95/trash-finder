@@ -16,6 +16,7 @@ const SwapsPage = lazy(() => import('./pages/SwapsPage').then(module => ({ defau
 const ImpactPage = lazy(() => import('./pages/ImpactPage').then(module => ({ default: module.ImpactPage })))
 const CompanyPage = lazy(() => import('./pages/CompanyPage').then(module => ({ default: module.CompanyPage })))
 const NotificationsPage = lazy(() => import('./pages/NotificationsPage').then(module => ({ default: module.NotificationsPage })))
+const ModerationPage = lazy(() => import('./pages/ModerationPage').then(module => ({ default: module.ModerationPage })))
 
 function PageLoading() {
   return (
@@ -54,6 +55,7 @@ function App() {
           <Route path="/impact" element={<ImpactPage />} />
           <Route path="/company" element={<PrivateRoute><CompanyPage /></PrivateRoute>} />
           <Route path="/notifications" element={<PrivateRoute><NotificationsPage /></PrivateRoute>} />
+          <Route path="/moderation" element={<PrivateRoute><ModerationPage /></PrivateRoute>} />
         </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />
